@@ -11,8 +11,10 @@ typedef enum qboolean_e {false, true} qboolean;
 typedef bool qboolean;
 #endif
 
+#ifndef __cplusplus
 #ifndef NULL
 #define NULL ((void *)0)
+#endif
 #endif
 
 #ifndef FALSE

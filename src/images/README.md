@@ -1,0 +1,1 @@
+These are test images for use in integration tests that verify png and jpg loading.

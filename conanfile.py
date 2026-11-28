@@ -8,6 +8,7 @@ class DarkMetalConanFile(ConanFile):
     url = "https://github.com/Subject9x/darkmetal-engine"
     license = "GPL-2.0-only"
     build_requires = "cmake/4.3.2"
+    test_requires = "catch2/3.8.1"
     requires = "sdl/2.32.10"
     settings = "os", "compiler", "build_type", "arch"
     generators = "CMakeToolchain", "CMakeDeps"

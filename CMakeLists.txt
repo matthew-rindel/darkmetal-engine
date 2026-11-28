@@ -168,7 +168,8 @@ add_executable(${PROJECT_NAME} WIN32
         src/thread_win.c
         src/zone.c
         src/image.c
-        src/image_png.c
+        src/image_png.win32.cpp
+        src/image_wic.win32.cpp
         src/utf8lib.c
         src/fs.c
         src/cmd.c
@@ -177,12 +178,12 @@ add_executable(${PROJECT_NAME} WIN32
         src/zone.c
         src/wad.c
         src/mdfour.c
-        src/jpeg.c
+        src/jpeg.win32.cpp
         src/hmac.c
         src/crypto.c
 )
 
-set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS ON)
+set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS ON CXX_STANDARD 23 CXX_SCAN_FOR_MODULES ON)
 
 if (TARGET fteqcc)
 	add_dependencies(${PROJECT_NAME} fteqcc)
@@ -208,3 +209,5 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         ${PROJECT_NAME}-lhnet
         ${PROJECT_NAME}-system
         ${PROJECT_NAME}-renderer-software)
+
+include(tests.cmake)
