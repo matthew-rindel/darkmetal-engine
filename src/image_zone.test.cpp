@@ -6,7 +6,11 @@ extern "C"
 #include "zone.h"
 }
 
+#ifdef _MSC_VER
 import std;
+#else // gcc can't mix import std and includes yet
+#include <cstdlib>
+#endif
 
 extern "C"
 {

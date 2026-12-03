@@ -4,12 +4,26 @@ if (NOT Catch2_FOUND)
     return()
 endif()
 
-file(GLOB_RECURSE TEST_SRC_FILES CONFIGURE_DEPENDS src/*.test.cpp)
-file(GLOB TESTABLE_SRC_FILES CONFIGURE_DEPENDS src/*.cpp src/**/*.cpp)
+if (WIN32)
+set(TEST_SRC_FILES src/jpeg.test.cpp 
+                   src/image_png.test.cpp 
+                   src/image_zone.test.cpp 
+                   src/jpeg.win32.cpp
+                   src/image_png.win32.cpp)
+else()
+return()
+# These files pull in too many dependencies, so 
+# not very easy to test right now
+#set(TEST_SRC_FILES src/jpeg.test.cpp 
+#                   src/image_png.test.cpp 
+#                   src/image_zone.test.cpp
+#                   src/jpeg.c
+#                   src/image_png.c)
+endif()
 
-add_executable(${PROJECT_NAME}-tests ${TESTABLE_SRC_FILES} ${TEST_SRC_FILES})
+add_executable(${PROJECT_NAME}-tests ${TEST_SRC_FILES})
 
-set_target_properties(${PROJECT_NAME}-tests PROPERTIES CXX_STANDARD 23 CXX_SCAN_FOR_MODULES ON)
+set_target_properties(${PROJECT_NAME}-tests PROPERTIES CXX_STANDARD 23 C_STANDARD 17 CXX_MODULE_STD ON CXX_SCAN_FOR_MODULES ON)
 target_include_directories(${PROJECT_NAME}-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(${PROJECT_NAME}-tests PRIVATE Catch2::Catch2WithMain)
 

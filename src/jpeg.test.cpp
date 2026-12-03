@@ -7,7 +7,16 @@ extern "C"
 #include "zone.h"
 #include "jpeg.h"
 }
+#ifdef _MSC_VER
 import std;
+#else // gcc can't mix import std and includes yet
+#include <cstdint>
+#include <string_view>
+#include <vector>
+#include <fstream>
+#include <spanstream>
+#include <filesystem>
+#endif
 
 struct bgra
 {

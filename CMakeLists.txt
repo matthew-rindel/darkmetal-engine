@@ -46,11 +46,16 @@ add_library(${PROJECT_NAME}-system-shared STATIC
                         src/snd_mem.c
                         src/snd_mix.c)
 
+set_target_properties(${PROJECT_NAME}-system-shared PROPERTIES C_STANDARD 17)
+
 add_library(${PROJECT_NAME}-system-win32 EXCLUDE_FROM_ALL STATIC 
                         src/thread_win.c
                         src/vid_wgl.c
                         src/snd_win.c
                         src/sys_win.c)
+
+set_target_properties(${PROJECT_NAME}-system-win32 PROPERTIES C_STANDARD 17)
+
 
 add_library(${PROJECT_NAME}-system-linux EXCLUDE_FROM_ALL STATIC 
                         src/thread_pthread.c
@@ -58,11 +63,15 @@ add_library(${PROJECT_NAME}-system-linux EXCLUDE_FROM_ALL STATIC
                         src/snd_coreaudio.c
                         src/sys_linux.c)
 
+set_target_properties(${PROJECT_NAME}-system-linux PROPERTIES C_STANDARD 17)
+
 add_library(${PROJECT_NAME}-system-mac EXCLUDE_FROM_ALL STATIC 
                         src/thread_pthread.c
                         src/vid_agl.c
                         src/snd_coreaudio.c
                         src/sys_unix.c)
+
+set_target_properties(${PROJECT_NAME}-system-mac PROPERTIES C_STANDARD 17)
 
 find_package(SDL2)
 
@@ -73,7 +82,8 @@ if(SDL2_FOUND)
 							src/snd_sdl.c
 							src/sys_sdl.c)
 							
-    target_link_libraries(${PROJECT_NAME}-system-sdl PRIVATE ${PROJECT_NAME}-system-shared SDL2::SDL2main)							
+    target_link_libraries(${PROJECT_NAME}-system-sdl PRIVATE ${PROJECT_NAME}-system-shared SDL2::SDL2main)
+    set_target_properties(${PROJECT_NAME}-system-sdl PROPERTIES C_STANDARD 17)
 endif()
 
 
@@ -93,14 +103,32 @@ elseif (WIN32)
 endif()
 
 add_library(${PROJECT_NAME}-lhnet STATIC src/lhnet.c)
+set_target_properties(${PROJECT_NAME}-lhnet PROPERTIES C_STANDARD 17)
+
 
 add_library(${PROJECT_NAME}-math STATIC 
         src/mathlib.c
         src/matrixlib.c
         src/fractalnoise.c
         src/curves.c)
+set_target_properties(${PROJECT_NAME}-math PROPERTIES C_STANDARD 17)
 
 add_library(${PROJECT_NAME}-renderer-software STATIC src/dpsoftrast.c)
+
+set_target_properties(${PROJECT_NAME}-renderer-software PROPERTIES C_STANDARD 17)
+
+if (WIN32)
+ set(OS_SPECIFIC_FILES 
+        src/image_png.win32.cpp
+        src/image_wic.win32.cpp
+        src/jpeg.win32.cpp
+    )
+else()
+set(OS_SPECIFIC_FILES 
+        src/image_png.c
+        src/jpeg.c
+    )
+endif()
 
 add_executable(${PROJECT_NAME} WIN32 
         src/sv_move.c
@@ -167,11 +195,8 @@ add_executable(${PROJECT_NAME} WIN32
         src/prvm_cmds.c
         src/prvm_edict.c
         src/common.c
-        src/thread_win.c
         src/zone.c
         src/image.c
-        src/image_png.win32.cpp
-        src/image_wic.win32.cpp
         src/utf8lib.c
         src/fs.c
         src/cmd.c
@@ -180,12 +205,12 @@ add_executable(${PROJECT_NAME} WIN32
         src/zone.c
         src/wad.c
         src/mdfour.c
-        src/jpeg.win32.cpp
         src/hmac.c
         src/crypto.c
+        ${OS_SPECIFIC_FILES}
 )
 
-set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS ON CXX_STANDARD 23 CXX_SCAN_FOR_MODULES ON)
+set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS ON CXX_STANDARD 23 C_STANDARD 17 CXX_SCAN_FOR_MODULES ON)
 target_compile_definitions(${PROJECT_NAME} PRIVATE CONFIG_MENU FORCEGAME="battleMETAL")
 
 if (TARGET fteqcc)
