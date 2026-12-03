@@ -127,6 +127,8 @@ add_executable(${PROJECT_NAME} WIN32
         src/gl_rmain.c
         src/gl_backend.c
         src/console.c
+        src/menu.c
+        src/mvm_cmds.c
         src/r_lightning.c
         src/r_shadow.c
         src/r_modules.c
@@ -184,6 +186,7 @@ add_executable(${PROJECT_NAME} WIN32
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS ON CXX_STANDARD 23 CXX_SCAN_FOR_MODULES ON)
+target_compile_definitions(${PROJECT_NAME} PRIVATE CONFIG_MENU FORCEGAME="battleMETAL")
 
 if (TARGET fteqcc)
 	add_dependencies(${PROJECT_NAME} fteqcc)
