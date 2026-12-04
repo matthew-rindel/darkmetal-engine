@@ -121,12 +121,12 @@ if (WIN32)
  set(OS_SPECIFIC_FILES 
         src/image_png.win32.cpp
         src/image_wic.win32.cpp
-        src/jpeg.win32.cpp
+        src/image_jpeg.win32.cpp
     )
 else()
 set(OS_SPECIFIC_FILES 
         src/image_png.c
-        src/jpeg.c
+        src/image_jpeg.c
     )
 endif()
 

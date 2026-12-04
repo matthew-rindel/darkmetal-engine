@@ -5,19 +5,19 @@ if (NOT Catch2_FOUND)
 endif()
 
 if (WIN32)
-set(TEST_SRC_FILES src/jpeg.test.cpp 
+set(TEST_SRC_FILES src/image_jpeg.test.cpp 
                    src/image_png.test.cpp 
                    src/image_zone.test.cpp 
-                   src/jpeg.win32.cpp
+                   src/image_jpeg.win32.cpp
                    src/image_png.win32.cpp)
 else()
 return()
 # These files pull in too many dependencies, so 
 # not very easy to test right now
-#set(TEST_SRC_FILES src/jpeg.test.cpp 
+#set(TEST_SRC_FILES src/image_jpeg.test.cpp 
 #                   src/image_png.test.cpp 
 #                   src/image_zone.test.cpp
-#                   src/jpeg.c
+#                   src/image_jpeg.c
 #                   src/image_png.c)
 endif()
 

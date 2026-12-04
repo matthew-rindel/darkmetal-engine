@@ -5,7 +5,7 @@ extern "C"
 #define DP_FUNC_PURE
 #include "qtypes.h"
 #include "zone.h"
-#include "jpeg.h"
+#include "image_jpeg.h"
 }
 #ifdef _MSC_VER
 import std;

@@ -2,7 +2,7 @@
 #include "quakedef.h"
 #include "cl_video.h"
 #include "image.h"
-#include "jpeg.h"
+#include "image_jpeg.h"
 #include "image_png.h"
 #include "cl_collision.h"
 #include "libcurl.h"
