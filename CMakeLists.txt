@@ -221,13 +221,13 @@ if (TARGET battlemetal-qc)
 	add_dependencies(${PROJECT_NAME} battlemetal-qc)
 	add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E make_directory
-			"$<TARGET_FILE_DIR:${PROJECT_NAME}>/metals"
+			"$<TARGET_FILE_DIR:${PROJECT_NAME}>/metaldata"
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different
 			"${CMAKE_BINARY_DIR}/battleMETAL/progs.dat"
 			"${CMAKE_BINARY_DIR}/battleMETAL/csprogs.dat"
 			"${CMAKE_BINARY_DIR}/battleMETAL/menu.dat"
-			"$<TARGET_FILE_DIR:${PROJECT_NAME}>/metals"
-			COMMENT "Copy battleMETAL progs into metals/"
+			"$<TARGET_FILE_DIR:${PROJECT_NAME}>/metaldata"
+			COMMENT "Copy battleMETAL progs into metaldata/"
 			VERBATIM
 	)
 endif()
