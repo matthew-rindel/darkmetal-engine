@@ -38,6 +38,7 @@ endif()
 
 # If we bump the C library version then we can just have a thin wrapper around C11 threads (or use them directly)
 # instead of these various wrappers around different backends
+find_package(Vorbis REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(freetype REQUIRED)
 
@@ -49,6 +50,7 @@ add_library(${PROJECT_NAME}-system-shared STATIC
                         src/snd_mem.c
                         src/snd_mix.c)
 
+target_link_libraries(${PROJECT_NAME}-system-shared PUBLIC Vorbis::vorbisfile)
 set_target_properties(${PROJECT_NAME}-system-shared PROPERTIES C_STANDARD 17)
 
 add_library(${PROJECT_NAME}-system-win32 EXCLUDE_FROM_ALL STATIC 
