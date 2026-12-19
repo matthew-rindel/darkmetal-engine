@@ -20,14 +20,6 @@ cvar_t v_glslgamma_video = {CVAR_SAVE, "v_glslgamma_video", "1", "applies GLSL g
 // DPV stream decoder
 #include "dpvsimpledecode.h"
 
-// VorteX: libavcodec implementation
-#include "cl_video_libavw.c"
-
-// JAM video decoder used by Blood Omnicide
-#ifdef JAMVIDEO
-#include "cl_video_jamdecode.c"
-#endif
-
 // constants (and semi-constants)
 static int  cl_videormask;
 static int  cl_videobmask;
@@ -52,16 +44,6 @@ static qboolean OpenStream( clvideo_t * video )
 	const char *errorstring;
 
 	video->stream = dpvsimpledecode_open( video, video->filename, &errorstring);
-	if (video->stream)
-		return true;
-
-#ifdef JAMVIDEO
-	video->stream = jam_open( video, video->filename, &errorstring);
-	if (video->stream)
-		return true;
-#endif
-
-	video->stream = LibAvW_OpenVideo( video, video->filename, &errorstring);
 	if (video->stream)
 		return true;
 
@@ -728,8 +710,6 @@ void CL_Video_Init( void )
 	Cvar_RegisterVariable(&v_glslgamma_video);
 
 	R_RegisterModule( "CL_Video", cl_video_start, cl_video_shutdown, cl_video_newmap, NULL, NULL );
-
-	LibAvW_OpenLibrary();
 }
 
 void CL_Video_Shutdown( void )
@@ -739,5 +719,4 @@ void CL_Video_Shutdown( void )
 	for (i = 0 ; i < cl_num_videos ; i++)
 		CL_CloseVideo(&cl_videos[ i ]);
 
-	LibAvW_CloseLibrary();
 }
