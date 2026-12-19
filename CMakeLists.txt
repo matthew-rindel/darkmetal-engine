@@ -39,6 +39,7 @@ endif()
 # If we bump the C library version then we can just have a thin wrapper around C11 threads (or use them directly)
 # instead of these various wrappers around different backends
 find_package(Vorbis REQUIRED)
+find_package(theora REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(freetype REQUIRED)
 
@@ -220,7 +221,7 @@ add_executable(${PROJECT_NAME} WIN32
 
 set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS ON CXX_STANDARD 23 C_STANDARD 17 CXX_SCAN_FOR_MODULES ON)
 target_compile_definitions(${PROJECT_NAME} PRIVATE CONFIG_MENU FORCEGAME="battleMETAL")
-target_link_libraries(${PROJECT_NAME} PRIVATE ${OS_SPECIFIC_LIBS} ZLIB::ZLIB Freetype::Freetype)
+target_link_libraries(${PROJECT_NAME} PRIVATE ${OS_SPECIFIC_LIBS} ZLIB::ZLIB Freetype::Freetype theora::theora Vorbis::vorbisenc)
 
 if (TARGET fteqcc)
 	add_dependencies(${PROJECT_NAME} fteqcc)
