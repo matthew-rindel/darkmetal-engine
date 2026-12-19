@@ -9,7 +9,7 @@ class DarkMetalConanFile(ConanFile):
     license = "GPL-2.0-only"
     build_requires = "cmake/4.5.1"
     test_requires = "catch2/3.8.1"
-    requires = "sdl/2.32.10", "zlib/1.4"
+    requires = "sdl/2.32.10", "zlib/1.4", "freetype/2.15.0"
     settings = "os", "compiler", "build_type", "arch"
     generators = "CMakeToolchain", "CMakeDeps"
     default_options = {
