@@ -19,6 +19,7 @@ class DarkMetalConanFile(ConanFile):
     def requirements(self):
         if self.settings.os == "Linux":
             self.requires("libpng/1.6.59")
+            self.requires("libjpeg-turbo/3.2.1")
 
     def layout(self):
         cmake_layout(self)

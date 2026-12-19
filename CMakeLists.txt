@@ -129,7 +129,8 @@ set(OS_SPECIFIC_FILES
         src/image_jpeg.c
     )
 find_package(PNG REQUIRED)
-set(OS_SPECIFIC_LIBS PNG::PNG)
+find_package(libjpeg-turbo REQUIRED)
+set(OS_SPECIFIC_LIBS PNG::PNG libjpeg-turbo::libjpeg-turbo)
 endif()
 
 add_executable(${PROJECT_NAME} WIN32 

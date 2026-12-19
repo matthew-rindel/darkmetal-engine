@@ -13,9 +13,11 @@ set(TEST_SRC_FILES src/image_jpeg.test.cpp
                    src/image_png.win32.cpp)
 else()
 set(TEST_SRC_FILES 
+    src/image_jpeg.test.cpp 
     src/image_png.test.cpp 
     src/image_zone.test.cpp
-    src/image_png.c)
+    src/image_jpeg.c
+src/image_png.c)
 endif()
 
 add_executable(${PROJECT_NAME}-tests ${TEST_SRC_FILES})
@@ -32,7 +34,7 @@ target_include_directories(${PROJECT_NAME}-tests PRIVATE ${CMAKE_CURRENT_SOURCE_
 target_link_libraries(${PROJECT_NAME}-tests PRIVATE Catch2::Catch2WithMain)
 
 if (NOT WIN32)
-    target_link_libraries(${PROJECT_NAME}-tests PRIVATE PNG::PNG)
+    target_link_libraries(${PROJECT_NAME}-tests PRIVATE PNG::PNG libjpeg-turbo::libjpeg-turbo)
 endif()
 
 
