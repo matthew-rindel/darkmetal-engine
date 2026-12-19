@@ -12,6 +12,13 @@ class DarkMetalConanFile(ConanFile):
     requires = "sdl/2.32.10"
     settings = "os", "compiler", "build_type", "arch"
     generators = "CMakeToolchain", "CMakeDeps"
+    default_options = {
+      "*:shared": False,
+    }
+
+    def requirements(self):
+        if self.settings.os == "Linux":
+            self.requires("libpng/1.6.59")
 
     def layout(self):
         cmake_layout(self)

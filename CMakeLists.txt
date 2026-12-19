@@ -128,6 +128,8 @@ set(OS_SPECIFIC_FILES
         src/image_png.c
         src/image_jpeg.c
     )
+find_package(PNG REQUIRED)
+set(OS_SPECIFIC_LIBS PNG::PNG)
 endif()
 
 add_executable(${PROJECT_NAME} WIN32 
@@ -212,6 +214,7 @@ add_executable(${PROJECT_NAME} WIN32
 
 set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS ON CXX_STANDARD 23 C_STANDARD 17 CXX_SCAN_FOR_MODULES ON)
 target_compile_definitions(${PROJECT_NAME} PRIVATE CONFIG_MENU FORCEGAME="battleMETAL")
+target_link_libraries(${PROJECT_NAME} PRIVATE ${OS_SPECIFIC_LIBS})
 
 if (TARGET fteqcc)
 	add_dependencies(${PROJECT_NAME} fteqcc)

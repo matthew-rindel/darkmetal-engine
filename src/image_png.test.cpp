@@ -33,6 +33,12 @@ namespace
 	std::vector<std::uint8_t> load_image(std::string_view);
 }
 
+extern "C"
+{
+	int image_width = 0;
+	int image_height = 0;
+}
+
 TEST_CASE("png loading")
 {
 	SECTION("nothing returned if not init")
