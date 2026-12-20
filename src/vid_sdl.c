@@ -1036,9 +1036,6 @@ static keynum_t buttonremap[] =
 	K_MOUSE16,
 };
 
-
-//#define DEBUGSDLEVENTS
-
 void Sys_SendKeyEvents( void )
 {
 	static qboolean sound_active = true;
@@ -1053,31 +1050,16 @@ void Sys_SendKeyEvents( void )
 	while( SDL_PollEvent( &event ) )
 		switch( event.type ) {
 			case SDL_QUIT:
-#ifdef DEBUGSDLEVENTS
-				Con_DPrintf("SDL_Event: SDL_QUIT\n");
-#endif
 				Sys_Quit(0);
 				break;
 			case SDL_KEYDOWN:
 			case SDL_KEYUP:
-#ifdef DEBUGSDLEVENTS
-				if (event.type == SDL_KEYDOWN)
-					Con_DPrintf("SDL_Event: SDL_KEYDOWN sym %i scancode %i\n", event.key.keysym.sym, event.key.keysym.scancode);
-				else
-					Con_DPrintf("SDL_Event: SDL_KEYUP sym %i scancode %i\n", event.key.keysym.sym, event.key.keysym.scancode);
-#endif
 				keycode = MapKey(event.key.keysym.sym);
 				if (!VID_JoyBlockEmulatedKeys(keycode))
 					Key_Event(keycode, 0, (event.key.state == SDL_PRESSED));
 				break;
 			case SDL_MOUSEBUTTONDOWN:
 			case SDL_MOUSEBUTTONUP:
-#ifdef DEBUGSDLEVENTS
-				if (event.type == SDL_MOUSEBUTTONDOWN)
-					Con_DPrintf("SDL_Event: SDL_MOUSEBUTTONDOWN\n");
-				else
-					Con_DPrintf("SDL_Event: SDL_MOUSEBUTTONUP\n");
-#endif
 				if (!vid_touchscreen.integer)
 				if (event.button.button > 0 && event.button.button <= ARRAY_SIZE(buttonremap))
 					Key_Event( buttonremap[event.button.button - 1], 0, event.button.state == SDL_PRESSED );
@@ -1101,14 +1083,8 @@ void Sys_SendKeyEvents( void )
 			case SDL_JOYAXISMOTION:
 			case SDL_JOYBALLMOTION:
 			case SDL_JOYHATMOTION:
-#ifdef DEBUGSDLEVENTS
-				Con_DPrintf("SDL_Event: SDL_JOY*\n");
-#endif
 				break;
 			case SDL_WINDOWEVENT:
-#ifdef DEBUGSDLEVENTS
-				Con_DPrintf("SDL_Event: SDL_WINDOWEVENT %i\n", (int)event.window.event);
-#endif
 				//if (event.window.windowID == window) // how to compare?
 				{
 					switch(event.window.event)
@@ -1120,9 +1096,6 @@ void Sys_SendKeyEvents( void )
 						vid_hidden = true;
 						break;
 					case SDL_WINDOWEVENT_EXPOSED:
-#ifdef DEBUGSDLEVENTS
-						Con_DPrintf("SDL_Event: SDL_WINDOWEVENT_EXPOSED\n");
-#endif
 						break;
 					case SDL_WINDOWEVENT_MOVED:
 						break;
@@ -1175,15 +1148,9 @@ void Sys_SendKeyEvents( void )
 				}
 				break;
 			case SDL_TEXTEDITING:
-#ifdef DEBUGSDLEVENTS
-				Con_DPrintf("SDL_Event: SDL_TEXTEDITING - composition = %s, cursor = %d, selection lenght = %d\n", event.edit.text, event.edit.start, event.edit.length);
-#endif
 				// FIXME!  this is where composition gets supported
 				break;
 			case SDL_TEXTINPUT:
-#ifdef DEBUGSDLEVENTS
-				Con_DPrintf("SDL_Event: SDL_TEXTINPUT - text: %s\n", event.text.text);
-#endif
 				// we have some characters to parse
 				{
 					unicode = 0;
@@ -1212,9 +1179,6 @@ void Sys_SendKeyEvents( void )
 			case SDL_MOUSEMOTION:
 				break;
 			case SDL_FINGERDOWN:
-#ifdef DEBUGSDLEVENTS
-				Con_DPrintf("SDL_FINGERDOWN for finger %i\n", (int)event.tfinger.fingerId);
-#endif
 				for (i = 0;i < MAXFINGERS-1;i++)
 				{
 					if (!multitouch[i][0])
@@ -1230,9 +1194,6 @@ void Sys_SendKeyEvents( void )
 					Con_DPrintf("Too many fingers at once!\n");
 				break;
 			case SDL_FINGERUP:
-#ifdef DEBUGSDLEVENTS
-				Con_DPrintf("SDL_FINGERUP for finger %i\n", (int)event.tfinger.fingerId);
-#endif
 				for (i = 0;i < MAXFINGERS-1;i++)
 				{
 					if (multitouch[i][0] == event.tfinger.fingerId + 1)
@@ -1245,9 +1206,6 @@ void Sys_SendKeyEvents( void )
 					Con_DPrintf("No SDL_FINGERDOWN event matches this SDL_FINGERMOTION event\n");
 				break;
 			case SDL_FINGERMOTION:
-#ifdef DEBUGSDLEVENTS
-				Con_DPrintf("SDL_FINGERMOTION for finger %i\n", (int)event.tfinger.fingerId);
-#endif
 				for (i = 0;i < MAXFINGERS-1;i++)
 				{
 					if (multitouch[i][0] == event.tfinger.fingerId + 1)
@@ -1261,9 +1219,6 @@ void Sys_SendKeyEvents( void )
 					Con_DPrintf("No SDL_FINGERDOWN event matches this SDL_FINGERMOTION event\n");
 				break;
 			default:
-#ifdef DEBUGSDLEVENTS
-				Con_DPrintf("Received unrecognized SDL_Event type 0x%x\n", event.type);
-#endif
 				break;
 		}
 
