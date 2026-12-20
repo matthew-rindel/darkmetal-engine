@@ -2478,7 +2478,7 @@ static void SCR_DrawLoadingScreen_SharedSetup (qboolean clear)
 	char vabuf[1024];
 	// release mouse grab while loading
 	if (!vid.fullscreen)
-		VID_SetMouse(false, false, false);
+		IN_SetMouse(false, false, false);
 //	CHECKGLERROR
 	r_refdef.draw2dstage = true;
 	R_Viewport_InitOrtho(&viewport, &identitymatrix, 0, 0, vid.width, vid.height, 0, 0, vid_conwidth.integer, vid_conheight.integer, -10, 100, NULL);
@@ -2934,15 +2934,15 @@ void CL_UpdateScreen(void)
 		qglFlush(); // FIXME: should we really be using qglFlush here?
 
 	if (!vid_activewindow)
-		VID_SetMouse(false, false, false);
+		IN_SetMouse(false, false, false);
 	else if (key_consoleactive)
-		VID_SetMouse(vid.fullscreen, false, false);
+		IN_SetMouse(vid.fullscreen, false, false);
 	else if (key_dest == key_menu_grabbed)
-		VID_SetMouse(true, vid_mouse.integer && !in_client_mouse, true);
+		IN_SetMouse(true, in_mouse.integer && !in_client_mouse, true);
 	else if (key_dest == key_menu)
-		VID_SetMouse(vid.fullscreen, vid_mouse.integer && !in_client_mouse, true);
+		IN_SetMouse(vid.fullscreen, in_mouse.integer && !in_client_mouse, true);
 	else
-		VID_SetMouse(vid.fullscreen, vid_mouse.integer && !cl.csqc_wantsmousemove && cl_prydoncursor.integer <= 0 && (!cls.demoplayback || cl_demo_mousegrab.integer), true);
+		IN_SetMouse(vid.fullscreen, in_mouse.integer && !cl.csqc_wantsmousemove && cl_prydoncursor.integer <= 0 && (!cls.demoplayback || cl_demo_mousegrab.integer), true);
 
 	VID_Finish();
 }

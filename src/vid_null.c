@@ -51,7 +51,7 @@ static void InitSig(void)
 #endif
 }
 
-void VID_SetMouse (qboolean fullscreengrab, qboolean relative, qboolean hidecursor)
+void IN_SetMouse (qboolean fullscreengrab, qboolean relative, qboolean hidecursor)
 {
 }
 
@@ -88,7 +88,7 @@ void Sys_SendKeyEvents(void)
 {
 }
 
-void VID_BuildJoyState(vid_joystate_t *joystate)
+void IN_BuildJoyState(in_joystate_t *joystate)
 {
 }
 

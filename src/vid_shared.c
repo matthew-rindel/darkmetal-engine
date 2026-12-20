@@ -37,7 +37,7 @@ qboolean vid_hidden = true;
 // let go of the mouse, turn off sound, and restore system gamma ramps...
 qboolean vid_activewindow = true;
 
-vid_joystate_t vid_joystate;
+in_joystate_t in_joystate;
 
 #ifdef WIN32
 cvar_t joy_xinputavailable = {CVAR_READONLY, "joy_xinputavailable", "0", "indicates which devices are being reported by the Windows XInput API (first controller = 1, second = 2, third = 4, fourth = 8, added together)"};
@@ -117,8 +117,8 @@ cvar_t vid_refreshrate = {CVAR_SAVE, "vid_refreshrate", "60", "refresh rate to u
 cvar_t vid_userefreshrate = {CVAR_SAVE, "vid_userefreshrate", "0", "set this to 1 to make vid_refreshrate used, or to 0 to let the engine choose a sane default"};
 cvar_t vid_stereobuffer = {CVAR_SAVE, "vid_stereobuffer", "0", "enables 'quad-buffered' stereo rendering for stereo shutterglasses, HMD (head mounted display) devices, or polarized stereo LCDs, if supported by your drivers"};
 cvar_t vid_vsync = {CVAR_SAVE, "vid_vsync", "0", "sync to vertical blank, prevents 'tearing' (seeing part of one frame and part of another on the screen at the same time), automatically disabled when doing timedemo benchmarks"};
-cvar_t vid_mouse = {CVAR_SAVE, "vid_mouse", "1", "whether to use the mouse in windowed mode (fullscreen always does)"};
-cvar_t vid_grabkeyboard = {CVAR_SAVE, "vid_grabkeyboard", "0", "whether to grab the keyboard when mouse is active (prevents use of volume control keys, music player keys, etc on some keyboards)"};
+cvar_t in_mouse = {CVAR_SAVE, "in_mouse", "1", "whether to use the mouse in windowed mode (fullscreen always does)"};
+cvar_t in_grabkeyboard = {CVAR_SAVE, "in_grabkeyboard", "0", "whether to grab the keyboard when mouse is active (prevents use of volume control keys, music player keys, etc on some keyboards)"};
 cvar_t vid_minwidth = {0, "vid_minwidth", "0", "minimum vid_width that is acceptable (to be set in default.cfg in mods)"};
 cvar_t vid_minheight = {0, "vid_minheight", "0", "minimum vid_height that is acceptable (to be set in default.cfg in mods)"};
 cvar_t vid_gl13 = {0, "vid_gl13", "1", "enables faster rendering using OpenGL 1.3 features (such as GL_ARB_texture_env_combine extension)"};
@@ -127,7 +127,7 @@ cvar_t gl_finish = {0, "gl_finish", "0", "make the cpu wait for the graphics pro
 cvar_t vid_sRGB = {CVAR_SAVE, "vid_sRGB", "0", "if hardware is capable, modify rendering to be gamma corrected for the sRGB color standard (computer monitors, TVs), recommended"};
 cvar_t vid_sRGB_fallback = {CVAR_SAVE, "vid_sRGB_fallback", "0", "do an approximate sRGB fallback if not properly supported by hardware (2: also use the fallback if framebuffer is 8bit, 3: always use the fallback even if sRGB is supported)"};
 
-cvar_t vid_stick_mouse = {CVAR_SAVE, "vid_stick_mouse", "0", "have the mouse stuck in the center of the screen" };
+cvar_t in_stick_mouse = {CVAR_SAVE, "in_stick_mouse", "0", "have the mouse stuck in the center of the screen" };
 cvar_t vid_resizable = {CVAR_SAVE, "vid_resizable", "0", "0: window not resizable, 1: resizable, 2: window can be resized but the framebuffer isn't adjusted" };
 cvar_t vid_desktopfullscreen = {CVAR_SAVE, "vid_desktopfullscreen", "0", "force desktop resolution for fullscreen; also use some OS dependent tricks for better fullscreen integration"};
 
@@ -1165,7 +1165,7 @@ void VID_CheckExtensions(void)
 }
 #endif
 
-float VID_JoyState_GetAxis(const vid_joystate_t *joystate, int axis, float sensitivity, float deadzone)
+float IN_Joystate_GetAxis(const in_joystate_t *joystate, int axis, float sensitivity, float deadzone)
 {
 	float value;
 	value = (axis >= 0 && axis < MAXJOYAXIS) ? joystate->axis[axis] : 0.0f;
@@ -1175,28 +1175,28 @@ float VID_JoyState_GetAxis(const vid_joystate_t *joystate, int axis, float sensi
 	return value * sensitivity;
 }
 
-qboolean VID_JoyBlockEmulatedKeys(int keycode)
+qboolean IN_JoyBlockEmulatedKeys(int keycode)
 {
 	int j;
-	vid_joystate_t joystate;
+	in_joystate_t joystate;
 
 	if (!joy_axiskeyevents.integer)
 		return false;
-	if (vid_joystate.is360)
+	if (in_joystate.is360)
 		return false;
 	if (keycode != K_UPARROW && keycode != K_DOWNARROW && keycode != K_RIGHTARROW && keycode != K_LEFTARROW)
 		return false;
 
 	// block system-generated key events for arrow keys if we're emulating the arrow keys ourselves
-	VID_BuildJoyState(&joystate);
+	IN_BuildJoyState(&joystate);
 	for (j = 32;j < 36;j++)
-		if (vid_joystate.button[j] || joystate.button[j])
+		if (in_joystate.button[j] || joystate.button[j])
 			return true;
 
 	return false;
 }
 
-void VID_Shared_BuildJoyState_Begin(vid_joystate_t *joystate)
+void IN_Shared_BuildJoyState_Begin(in_joystate_t *joystate)
 {
 #ifdef WIN32
 	XINPUT_STATE xinputstate;
@@ -1240,14 +1240,14 @@ void VID_Shared_BuildJoyState_Begin(vid_joystate_t *joystate)
 #endif
 }
 
-void VID_Shared_BuildJoyState_Finish(vid_joystate_t *joystate)
+void IN_Shared_BuildJoyState_Finish(in_joystate_t *joystate)
 {
 	float f, r;
 	if (joystate->is360)
 		return;
 	// emulate key events for thumbstick
-	f = VID_JoyState_GetAxis(joystate, joy_axisforward.integer, 1, joy_axiskeyevents_deadzone.value) * joy_sensitivityforward.value;
-	r = VID_JoyState_GetAxis(joystate, joy_axisside.integer   , 1, joy_axiskeyevents_deadzone.value) * joy_sensitivityside.value;
+	f = IN_Joystate_GetAxis(joystate, joy_axisforward.integer, 1, joy_axiskeyevents_deadzone.value) * joy_sensitivityforward.value;
+	r = IN_Joystate_GetAxis(joystate, joy_axisside.integer   , 1, joy_axiskeyevents_deadzone.value) * joy_sensitivityside.value;
 #if MAXJOYBUTTON != 36
 #error this code must be updated if MAXJOYBUTTON changes!
 #endif
@@ -1257,7 +1257,7 @@ void VID_Shared_BuildJoyState_Finish(vid_joystate_t *joystate)
 	joystate->button[35] = r < 0.0f;
 }
 
-static void VID_KeyEventForButton(qboolean oldbutton, qboolean newbutton, int key, double *timer)
+static void IN_KeyEventForButton(qboolean oldbutton, qboolean newbutton, int key, double *timer)
 {
 	if (oldbutton)
 	{
@@ -1323,8 +1323,8 @@ static int joybuttonkey360[][2] =
 	{K_X360_RIGHT_THUMB_RIGHT, 0},
 };
 
-double vid_joybuttontimer[MAXJOYBUTTON];
-void VID_ApplyJoyState(vid_joystate_t *joystate)
+double in_joybuttontimer[MAXJOYBUTTON];
+void IN_ApplyJoyState(in_joystate_t *joystate)
 {
 	int j;
 	int c = joy_axiskeyevents.integer != 0;
@@ -1340,35 +1340,35 @@ void VID_ApplyJoyState(vid_joystate_t *joystate)
 
 		// emit key events for buttons
 		for (j = 0;j < (int)(sizeof(joybuttonkey360)/sizeof(joybuttonkey360[0]));j++)
-			VID_KeyEventForButton(vid_joystate.button[j] != 0, joystate->button[j] != 0, joybuttonkey360[j][c], &vid_joybuttontimer[j]);
+			IN_KeyEventForButton(in_joystate.button[j] != 0, joystate->button[j] != 0, joybuttonkey360[j][c], &in_joybuttontimer[j]);
 
 		// axes
-		cl.cmd.forwardmove += VID_JoyState_GetAxis(joystate, joy_x360_axisforward.integer, joy_x360_sensitivityforward.value, joy_x360_deadzoneforward.value) * cl_forwardspeed.value;
-		cl.cmd.sidemove    += VID_JoyState_GetAxis(joystate, joy_x360_axisside.integer, joy_x360_sensitivityside.value, joy_x360_deadzoneside.value) * cl_sidespeed.value;
-		cl.cmd.upmove      += VID_JoyState_GetAxis(joystate, joy_x360_axisup.integer, joy_x360_sensitivityup.value, joy_x360_deadzoneup.value) * cl_upspeed.value;
-		cl.viewangles[0]   += VID_JoyState_GetAxis(joystate, joy_x360_axispitch.integer, joy_x360_sensitivitypitch.value, joy_x360_deadzonepitch.value) * cl.realframetime * cl_pitchspeed.value;
-		cl.viewangles[1]   += VID_JoyState_GetAxis(joystate, joy_x360_axisyaw.integer, joy_x360_sensitivityyaw.value, joy_x360_deadzoneyaw.value) * cl.realframetime * cl_yawspeed.value;
-		//cl.viewangles[2]   += VID_JoyState_GetAxis(joystate, joy_x360_axisroll.integer, joy_x360_sensitivityroll.value, joy_x360_deadzoneroll.value) * cl.realframetime * cl_rollspeed.value;
+		cl.cmd.forwardmove += IN_Joystate_GetAxis(joystate, joy_x360_axisforward.integer, joy_x360_sensitivityforward.value, joy_x360_deadzoneforward.value) * cl_forwardspeed.value;
+		cl.cmd.sidemove    += IN_Joystate_GetAxis(joystate, joy_x360_axisside.integer, joy_x360_sensitivityside.value, joy_x360_deadzoneside.value) * cl_sidespeed.value;
+		cl.cmd.upmove      += IN_Joystate_GetAxis(joystate, joy_x360_axisup.integer, joy_x360_sensitivityup.value, joy_x360_deadzoneup.value) * cl_upspeed.value;
+		cl.viewangles[0]   += IN_Joystate_GetAxis(joystate, joy_x360_axispitch.integer, joy_x360_sensitivitypitch.value, joy_x360_deadzonepitch.value) * cl.realframetime * cl_pitchspeed.value;
+		cl.viewangles[1]   += IN_Joystate_GetAxis(joystate, joy_x360_axisyaw.integer, joy_x360_sensitivityyaw.value, joy_x360_deadzoneyaw.value) * cl.realframetime * cl_yawspeed.value;
+		//cl.viewangles[2]   += IN_Joystate_GetAxis(joystate, joy_x360_axisroll.integer, joy_x360_sensitivityroll.value, joy_x360_deadzoneroll.value) * cl.realframetime * cl_rollspeed.value;
 	}
 	else
 	{
 		// emit key events for buttons
 		for (j = 0;j < MAXJOYBUTTON;j++)
-			VID_KeyEventForButton(vid_joystate.button[j] != 0, joystate->button[j] != 0, joybuttonkey[j][c], &vid_joybuttontimer[j]);
+			IN_KeyEventForButton(in_joystate.button[j] != 0, joystate->button[j] != 0, joybuttonkey[j][c], &in_joybuttontimer[j]);
 
 		// axes
-		cl.cmd.forwardmove += VID_JoyState_GetAxis(joystate, joy_axisforward.integer, joy_sensitivityforward.value, joy_deadzoneforward.value) * cl_forwardspeed.value;
-		cl.cmd.sidemove    += VID_JoyState_GetAxis(joystate, joy_axisside.integer, joy_sensitivityside.value, joy_deadzoneside.value) * cl_sidespeed.value;
-		cl.cmd.upmove      += VID_JoyState_GetAxis(joystate, joy_axisup.integer, joy_sensitivityup.value, joy_deadzoneup.value) * cl_upspeed.value;
-		cl.viewangles[0]   += VID_JoyState_GetAxis(joystate, joy_axispitch.integer, joy_sensitivitypitch.value, joy_deadzonepitch.value) * cl.realframetime * cl_pitchspeed.value;
-		cl.viewangles[1]   += VID_JoyState_GetAxis(joystate, joy_axisyaw.integer, joy_sensitivityyaw.value, joy_deadzoneyaw.value) * cl.realframetime * cl_yawspeed.value;
-		//cl.viewangles[2]   += VID_JoyState_GetAxis(joystate, joy_axisroll.integer, joy_sensitivityroll.value, joy_deadzoneroll.value) * cl.realframetime * cl_rollspeed.value;
+		cl.cmd.forwardmove += IN_Joystate_GetAxis(joystate, joy_axisforward.integer, joy_sensitivityforward.value, joy_deadzoneforward.value) * cl_forwardspeed.value;
+		cl.cmd.sidemove    += IN_Joystate_GetAxis(joystate, joy_axisside.integer, joy_sensitivityside.value, joy_deadzoneside.value) * cl_sidespeed.value;
+		cl.cmd.upmove      += IN_Joystate_GetAxis(joystate, joy_axisup.integer, joy_sensitivityup.value, joy_deadzoneup.value) * cl_upspeed.value;
+		cl.viewangles[0]   += IN_Joystate_GetAxis(joystate, joy_axispitch.integer, joy_sensitivitypitch.value, joy_deadzonepitch.value) * cl.realframetime * cl_pitchspeed.value;
+		cl.viewangles[1]   += IN_Joystate_GetAxis(joystate, joy_axisyaw.integer, joy_sensitivityyaw.value, joy_deadzoneyaw.value) * cl.realframetime * cl_yawspeed.value;
+		//cl.viewangles[2]   += IN_Joystate_GetAxis(joystate, joy_axisroll.integer, joy_sensitivityroll.value, joy_deadzoneroll.value) * cl.realframetime * cl_rollspeed.value;
 	}
 
-	vid_joystate = *joystate;
+	in_joystate = *joystate;
 }
 
-int VID_Shared_SetJoystick(int index)
+int IN_Shared_SetJoystick(int index)
 {
 #ifdef WIN32
 	int i;
@@ -1685,9 +1685,9 @@ void VID_Shared_Init(void)
 	Cvar_RegisterVariable(&vid_userefreshrate);
 	Cvar_RegisterVariable(&vid_stereobuffer);
 	Cvar_RegisterVariable(&vid_vsync);
-	Cvar_RegisterVariable(&vid_mouse);
-	Cvar_RegisterVariable(&vid_grabkeyboard);
-	Cvar_RegisterVariable(&vid_stick_mouse);
+	Cvar_RegisterVariable(&in_mouse);
+	Cvar_RegisterVariable(&in_grabkeyboard);
+	Cvar_RegisterVariable(&in_stick_mouse);
 	Cvar_RegisterVariable(&vid_resizable);
 	Cvar_RegisterVariable(&vid_desktopfullscreen);
 	Cvar_RegisterVariable(&vid_minwidth);

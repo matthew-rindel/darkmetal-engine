@@ -147,29 +147,22 @@ extern void (*vid_menukeyfn)(int key);
 #define MAXJOYAXIS 16
 // if this is changed, the corresponding code in vid_shared.c must be updated
 #define MAXJOYBUTTON 36
-typedef struct vid_joystate_s
+typedef struct in_joystate_s
 {
 	float axis[MAXJOYAXIS]; // -1 to +1
 	unsigned char button[MAXJOYBUTTON]; // 0 or 1
 	qboolean is360; // indicates this joystick is a Microsoft Xbox 360 Controller For Windows
 }
-vid_joystate_t;
+in_joystate_t;
 
-extern vid_joystate_t vid_joystate;
-
-extern cvar_t joy_index;
-extern cvar_t joy_enable;
-extern cvar_t joy_detected;
-extern cvar_t joy_active;
-
-float VID_JoyState_GetAxis(const vid_joystate_t *joystate, int axis, float sensitivity, float deadzone);
-void VID_ApplyJoyState(vid_joystate_t *joystate);
-void VID_BuildJoyState(vid_joystate_t *joystate);
-void VID_Shared_BuildJoyState_Begin(vid_joystate_t *joystate);
-void VID_Shared_BuildJoyState_Finish(vid_joystate_t *joystate);
-int VID_Shared_SetJoystick(int index);
-qboolean VID_JoyBlockEmulatedKeys(int keycode);
-void VID_EnableJoystick(qboolean enable);
+float IN_Joystate_GetAxis(const in_joystate_t *joystate, int axis, float sensitivity, float deadzone);
+void IN_ApplyJoyState(in_joystate_t *joystate);
+void IN_BuildJoyState(in_joystate_t *joystate);
+void IN_Shared_BuildJoyState_Begin(in_joystate_t *joystate);
+void IN_Shared_BuildJoyState_Finish(in_joystate_t *joystate);
+int IN_Shared_SetJoystick(int index);
+qboolean IN_JoyBlockEmulatedKeys(int keycode);
+void IN_EnableJoystick(qboolean enable);
 
 extern qboolean vid_hidden;
 extern qboolean vid_activewindow;
@@ -189,9 +182,9 @@ extern cvar_t vid_samples;
 extern cvar_t vid_refreshrate;
 extern cvar_t vid_userefreshrate;
 extern cvar_t vid_vsync;
-extern cvar_t vid_mouse;
-extern cvar_t vid_grabkeyboard;
-extern cvar_t vid_stick_mouse;
+extern cvar_t in_mouse;
+extern cvar_t in_grabkeyboard;
+extern cvar_t in_stick_mouse;
 extern cvar_t vid_resizable;
 extern cvar_t vid_desktopfullscreen;
 extern cvar_t vid_minwidth;
@@ -271,7 +264,7 @@ void VID_UpdateGamma(qboolean force, int rampsize);
 // (called from various shutdown/deactivation functions)
 void VID_RestoreSystemGamma(void);
 
-void VID_SetMouse (qboolean fullscreengrab, qboolean relative, qboolean hidecursor);
+void IN_SetMouse (qboolean fullscreengrab, qboolean relative, qboolean hidecursor);
 void VID_Finish (void);
 
 void VID_Restart_f(void);

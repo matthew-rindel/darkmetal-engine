@@ -31,7 +31,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <IOKit/hidsystem/IOHIDParameter.h>
 #include <IOKit/hidsystem/event_status_driver.h>
 static cvar_t apple_mouse_noaccel = {CVAR_SAVE, "apple_mouse_noaccel", "1", "disables mouse acceleration while DarkPlaces is active"};
-static qboolean vid_usingnoaccel;
+static qboolean in_usingnoaccel;
 static double originalMouseSpeed = -1.0;
 io_connect_t IN_GetIOHandle(void)
 {
@@ -65,13 +65,13 @@ int cl_available = true;
 
 qboolean vid_supportrefreshrate = false;
 
-static qboolean vid_usingmouse = false;
-static qboolean vid_usingmouse_relativeworks = false; // SDL2 workaround for unimplemented RelativeMouse mode
+static qboolean in_usingmouse = false;
+static qboolean in_usingmouse_relativeworks = false; // SDL2 workaround for unimplemented RelativeMouse mode
 static qboolean vid_usinghidecursor = false;
 static qboolean vid_hasfocus = false;
 static qboolean vid_isfullscreen;
 static qboolean vid_usingvsync = false;
-static SDL_Joystick *vid_sdljoystick = NULL;
+static SDL_Joystick *in_sdljoystick = NULL;
 
 static int win_half_width = 50;
 static int win_half_height = 50;
@@ -82,6 +82,13 @@ static SDL_Window *window;
 static int window_flags;
 static SDL_Surface *vid_softsurface;
 static vid_mode_t desktop_mode;
+
+extern in_joystate_t in_joystate;
+
+extern cvar_t joy_index;
+extern cvar_t joy_enable;
+extern cvar_t joy_detected;
+extern cvar_t joy_active;
 
 /////////////////////////
 // Input handling
@@ -340,19 +347,19 @@ static int MapKey( unsigned int sdlkey )
 	}
 }
 
-void VID_SetMouse(qboolean fullscreengrab, qboolean relative, qboolean hidecursor)
+void IN_SetMouse(qboolean fullscreengrab, qboolean relative, qboolean hidecursor)
 {
 #ifdef MACOSX
 	if(relative)
-		if(vid_usingmouse && (vid_usingnoaccel != !!apple_mouse_noaccel.integer))
-			VID_SetMouse(false, false, false); // ungrab first!
+		if(in_usingmouse && (in_usingnoaccel != !!apple_mouse_noaccel.integer))
+			IN_SetMouse(false, false, false); // ungrab first!
 #endif
-	if (vid_usingmouse != relative)
+	if (in_usingmouse != relative)
 	{
-		vid_usingmouse = relative;
+		in_usingmouse = relative;
 		cl_ignoremousemoves = 2;
-		vid_usingmouse_relativeworks = SDL_SetRelativeMouseMode(relative ? SDL_TRUE : SDL_FALSE) == 0;
-//		Con_Printf("VID_SetMouse(%i, %i, %i) relativeworks = %i\n", (int)fullscreengrab, (int)relative, (int)hidecursor, (int)vid_usingmouse_relativeworks);
+		in_usingmouse_relativeworks = SDL_SetRelativeMouseMode(relative ? SDL_TRUE : SDL_FALSE) == 0;
+//		Con_Printf("IN_SetMouse(%i, %i, %i) relativeworks = %i\n", (int)fullscreengrab, (int)relative, (int)hidecursor, (int)in_usingmouse_relativeworks);
 #ifdef MACOSX
 		if(relative)
 		{
@@ -386,7 +393,7 @@ void VID_SetMouse(qboolean fullscreengrab, qboolean relative, qboolean hidecurso
 				}
 			}
 
-			vid_usingnoaccel = !!apple_mouse_noaccel.integer;
+			in_usingnoaccel = !!apple_mouse_noaccel.integer;
 		}
 		else
 		{
@@ -413,13 +420,13 @@ void VID_SetMouse(qboolean fullscreengrab, qboolean relative, qboolean hidecurso
 	}
 }
 
-void VID_BuildJoyState(vid_joystate_t *joystate)
+void IN_BuildJoyState(in_joystate_t *joystate)
 {
-	VID_Shared_BuildJoyState_Begin(joystate);
+	IN_Shared_BuildJoyState_Begin(joystate);
 
-	if (vid_sdljoystick)
+	if (in_sdljoystick)
 	{
-		SDL_Joystick *joy = vid_sdljoystick;
+		SDL_Joystick *joy = in_sdljoystick;
 		int j;
 		int numaxes;
 		int numbuttons;
@@ -431,7 +438,7 @@ void VID_BuildJoyState(vid_joystate_t *joystate)
 			joystate->button[j] = SDL_JoystickGetButton(joy, j);
 	}
 
-	VID_Shared_BuildJoyState_Finish(joystate);
+	IN_Shared_BuildJoyState_Finish(joystate);
 }
 
 void IN_Move( void )
@@ -439,11 +446,11 @@ void IN_Move( void )
 	static int old_x = 0, old_y = 0;
 	static int stuck = 0;
 	int x, y;
-	vid_joystate_t joystate;
+	in_joystate_t joystate;
 
-	if (vid_usingmouse)
+	if (in_usingmouse)
 	{
-		if (vid_stick_mouse.integer || !vid_usingmouse_relativeworks)
+		if (in_stick_mouse.integer || !in_usingmouse_relativeworks)
 		{
 			// have the mouse stuck in the middle, example use: prevent expose effect of beryl during the game when not using
 			// window grabbing. --blub
@@ -475,8 +482,8 @@ void IN_Move( void )
 	in_windowmouse_x = x;
 	in_windowmouse_y = y;
 
-	VID_BuildJoyState(&joystate);
-	VID_ApplyJoyState(&joystate);
+	IN_BuildJoyState(&joystate);
+	IN_ApplyJoyState(&joystate);
 }
 
 /////////////////////
@@ -526,7 +533,7 @@ void Sys_SendKeyEvents( void )
 	int unicode;
 	SDL_Event event;
 
-	VID_EnableJoystick(true);
+	IN_EnableJoystick(true);
 
 	while( SDL_PollEvent( &event ) )
 		switch( event.type ) {
@@ -536,7 +543,7 @@ void Sys_SendKeyEvents( void )
 			case SDL_KEYDOWN:
 			case SDL_KEYUP:
 				keycode = MapKey(event.key.keysym.sym);
-				if (!VID_JoyBlockEmulatedKeys(keycode))
+				if (!IN_JoyBlockEmulatedKeys(keycode))
 					Key_Event(keycode, 0, (event.key.state == SDL_PRESSED));
 				break;
 			case SDL_MOUSEBUTTONDOWN:
@@ -1277,7 +1284,7 @@ void *GL_GetProcAddress(const char *name)
 	return p;
 }
 
-static qboolean vid_sdl_initjoysticksystem = false;
+static qboolean in_sdl_initjoysticksystem = false;
 
 void VID_Init (void)
 {
@@ -1293,21 +1300,21 @@ void VID_Init (void)
 
 	if (SDL_Init(SDL_INIT_VIDEO) < 0)
 		Sys_Error ("Failed to init SDL video subsystem: %s", SDL_GetError());
-	vid_sdl_initjoysticksystem = SDL_InitSubSystem(SDL_INIT_JOYSTICK) >= 0;
-	if (vid_sdl_initjoysticksystem)
+	in_sdl_initjoysticksystem = SDL_InitSubSystem(SDL_INIT_JOYSTICK) >= 0;
+	if (in_sdl_initjoysticksystem)
 		Con_Printf("Failed to init SDL joystick subsystem: %s\n", SDL_GetError());
 	vid_isfullscreen = false;
 }
 
-static int vid_sdljoystickindex = -1;
-void VID_EnableJoystick(qboolean enable)
+static int in_sdljoystickindex = -1;
+void IN_EnableJoystick(qboolean enable)
 {
 	int index = joy_enable.integer > 0 ? joy_index.integer : -1;
 	int numsdljoysticks;
 	qboolean success = false;
 	int sharedcount = 0;
 	int sdlindex = -1;
-	sharedcount = VID_Shared_SetJoystick(index);
+	sharedcount = IN_Shared_SetJoystick(index);
 	if (index >= 0 && index < sharedcount)
 		success = true;
 	sdlindex = index - sharedcount;
@@ -1320,20 +1327,20 @@ void VID_EnableJoystick(qboolean enable)
 	if (joy_detected.integer != sharedcount + numsdljoysticks)
 		Cvar_SetValueQuick(&joy_detected, sharedcount + numsdljoysticks);
 
-	if (vid_sdljoystickindex != sdlindex)
+	if (in_sdljoystickindex != sdlindex)
 	{
-		vid_sdljoystickindex = sdlindex;
+		in_sdljoystickindex = sdlindex;
 		// close SDL joystick if active
-		if (vid_sdljoystick)
-			SDL_JoystickClose(vid_sdljoystick);
-		vid_sdljoystick = NULL;
+		if (in_sdljoystick)
+			SDL_JoystickClose(in_sdljoystick);
+		in_sdljoystick = NULL;
 		if (sdlindex >= 0)
 		{
-			vid_sdljoystick = SDL_JoystickOpen(sdlindex);
-			if (vid_sdljoystick)
+			in_sdljoystick = SDL_JoystickOpen(sdlindex);
+			if (in_sdljoystick)
 			{
-				const char *joystickname = SDL_JoystickName(vid_sdljoystick);
-				Con_Printf("Joystick %i opened (SDL_Joystick %i is \"%s\" with %i axes, %i buttons, %i balls)\n", index, sdlindex, joystickname, (int)SDL_JoystickNumAxes(vid_sdljoystick), (int)SDL_JoystickNumButtons(vid_sdljoystick), (int)SDL_JoystickNumBalls(vid_sdljoystick));
+				const char *joystickname = SDL_JoystickName(in_sdljoystick);
+				Con_Printf("Joystick %i opened (SDL_Joystick %i is \"%s\" with %i axes, %i buttons, %i balls)\n", index, sdlindex, joystickname, (int)SDL_JoystickNumAxes(in_sdljoystick), (int)SDL_JoystickNumButtons(in_sdljoystick), (int)SDL_JoystickNumBalls(in_sdljoystick));
 			}
 			else
 			{
@@ -1484,7 +1491,7 @@ static qboolean VID_InitModeGL(viddef_mode_t *mode)
 	vid_hidden = false;
 	vid_activewindow = false;
 	vid_hasfocus = true;
-	vid_usingmouse = false;
+	in_usingmouse = false;
 	vid_usinghidecursor = false;
 		
 	return true;
@@ -1554,7 +1561,7 @@ static qboolean VID_InitModeSoft(viddef_mode_t *mode)
 	vid_hidden = false;
 	vid_activewindow = false;
 	vid_hasfocus = true;
-	vid_usingmouse = false;
+	in_usingmouse = false;
 	vid_usinghidecursor = false;
 
 	return true;
@@ -1575,8 +1582,8 @@ qboolean VID_InitMode(viddef_mode_t *mode)
 
 void VID_Shutdown (void)
 {
-	VID_EnableJoystick(false);
-	VID_SetMouse(false, false, false);
+	IN_EnableJoystick(false);
+	IN_SetMouse(false, false, false);
 	VID_RestoreSystemGamma();
 
 
