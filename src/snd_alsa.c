@@ -488,37 +488,3 @@ void SndSys_UnlockRenderBuffer (void)
 {
 	// Nothing to do
 }
-
-/*
-====================
-SndSys_SendKeyEvents
-
-Send keyboard events originating from the sound system (e.g. MIDI)
-====================
-*/
-void SndSys_SendKeyEvents(void)
-{
-	snd_seq_event_t *event;
-	if(!seq_handle)
-		return;
-	for(;;)
-	{
-		if(snd_seq_event_input(seq_handle, &event) <= 0)
-			break;
-		if(event)
-		{
-			switch(event->type)
-			{
-				case SND_SEQ_EVENT_NOTEON:
-					if(event->data.note.velocity)
-					{
-						Key_Event(K_MIDINOTE0 + event->data.note.note, 0, true);
-						break;
-					}
-				case SND_SEQ_EVENT_NOTEOFF:
-					Key_Event(K_MIDINOTE0 + event->data.note.note, 0, false);
-					break;
-			}
-		}
-	}
-}

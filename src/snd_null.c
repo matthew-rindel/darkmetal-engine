@@ -163,7 +163,3 @@ float S_GetEntChannelPosition(int entnum, int entchannel)
 {
 	return -1;
 }
-
-void SndSys_SendKeyEvents(void)
-{
-}

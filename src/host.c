@@ -753,7 +753,6 @@ void Host_Main(void)
 
 		// get new key events
 		Key_EventQueue_Unblock();
-		SndSys_SendKeyEvents();
 		Sys_SendKeyEvents();
 
 		NetConn_UpdateSockets();
