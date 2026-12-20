@@ -124,6 +124,7 @@ if (WIN32)
         src/image_wic.win32.cpp
         src/image_jpeg.win32.cpp
     )
+set(OS_SPECIFIC_LIBS Xinput)
 else()
 set(OS_SPECIFIC_FILES 
         src/image_png.c

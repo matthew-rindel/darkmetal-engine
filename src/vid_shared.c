@@ -15,57 +15,7 @@ LPDIRECT3DDEVICE9 vid_d3d9dev;
 #endif
 
 #ifdef WIN32
-//#include <XInput.h>
-#define XINPUT_GAMEPAD_DPAD_UP          0x0001
-#define XINPUT_GAMEPAD_DPAD_DOWN        0x0002
-#define XINPUT_GAMEPAD_DPAD_LEFT        0x0004
-#define XINPUT_GAMEPAD_DPAD_RIGHT       0x0008
-#define XINPUT_GAMEPAD_START            0x0010
-#define XINPUT_GAMEPAD_BACK             0x0020
-#define XINPUT_GAMEPAD_LEFT_THUMB       0x0040
-#define XINPUT_GAMEPAD_RIGHT_THUMB      0x0080
-#define XINPUT_GAMEPAD_LEFT_SHOULDER    0x0100
-#define XINPUT_GAMEPAD_RIGHT_SHOULDER   0x0200
-#define XINPUT_GAMEPAD_A                0x1000
-#define XINPUT_GAMEPAD_B                0x2000
-#define XINPUT_GAMEPAD_X                0x4000
-#define XINPUT_GAMEPAD_Y                0x8000
-#define XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE  7849
-#define XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE 8689
-#define XINPUT_GAMEPAD_TRIGGER_THRESHOLD    30
-#define XUSER_INDEX_ANY                 0x000000FF
-
-typedef struct xinput_gamepad_s
-{
-	WORD wButtons;
-	BYTE bLeftTrigger;
-	BYTE bRightTrigger;
-	SHORT sThumbLX;
-	SHORT sThumbLY;
-	SHORT sThumbRX;
-	SHORT sThumbRY;
-}
-xinput_gamepad_t;
-
-typedef struct xinput_state_s
-{
-	DWORD dwPacketNumber;
-	xinput_gamepad_t Gamepad;
-}
-xinput_state_t;
-
-typedef struct xinput_keystroke_s
-{
-    WORD    VirtualKey;
-    WCHAR   Unicode;
-    WORD    Flags;
-    BYTE    UserIndex;
-    BYTE    HidCode;
-}
-xinput_keystroke_t;
-
-DWORD (WINAPI *qXInputGetState)(DWORD index, xinput_state_t *state);
-DWORD (WINAPI *qXInputGetKeystroke)(DWORD index, DWORD reserved, xinput_keystroke_t *keystroke);
+#include <XInput.h>
 
 qboolean vid_xinputinitialized = false;
 int vid_xinputindex = -1;
@@ -1259,11 +1209,11 @@ qboolean VID_JoyBlockEmulatedKeys(int keycode)
 void VID_Shared_BuildJoyState_Begin(vid_joystate_t *joystate)
 {
 #ifdef WIN32
-	xinput_state_t xinputstate;
+	XINPUT_STATE xinputstate;
 #endif
 	memset(joystate, 0, sizeof(*joystate));
 #ifdef WIN32
-	if (vid_xinputindex >= 0 && qXInputGetState && qXInputGetState(vid_xinputindex, &xinputstate) == S_OK)
+	if (vid_xinputindex >= 0 && XInputGetState(vid_xinputindex, &xinputstate) == S_OK)
 	{
 		joystate->is360 = true;
 		joystate->button[ 0] = (xinputstate.Gamepad.wButtons & XINPUT_GAMEPAD_DPAD_UP) != 0;
@@ -1435,11 +1385,11 @@ int VID_Shared_SetJoystick(int index)
 	int xinputcount = 0;
 	int xinputindex = -1;
 	int xinputavailable = 0;
-	xinput_state_t state;
+	XINPUT_STATE state;
 	// detect available XInput controllers
 	for (i = 0;i < 4;i++)
 	{
-		if (qXInputGetState && qXInputGetState(i, &state) == S_OK)
+		if (XInputGetState(i, &state) == S_OK)
 		{
 			xinputavailable |= 1<<i;
 			if (index == xinputcount)
@@ -1690,22 +1640,6 @@ void VID_RestoreSystemGamma(void)
 	}
 }
 
-#ifdef WIN32
-static dllfunction_t xinputdllfuncs[] =
-{
-	{"XInputGetState", (void **) &qXInputGetState},
-	{"XInputGetKeystroke", (void **) &qXInputGetKeystroke},
-	{NULL, NULL}
-};
-static const char* xinputdllnames [] =
-{
-	"xinput1_3.dll",
-	"xinput1_2.dll",
-	"xinput1_1.dll",
-	NULL
-};
-static dllhandle_t xinputdll_dll = NULL;
-#endif
 
 void VID_Shared_Init(void)
 {
@@ -1825,10 +1759,6 @@ void VID_Shared_Init(void)
 	Cvar_RegisterVariable(&joy_x360_sensitivitypitch);
 	Cvar_RegisterVariable(&joy_x360_sensitivityyaw);
 	//Cvar_RegisterVariable(&joy_x360_sensitivityroll);
-
-#ifdef WIN32
-	Sys_LoadLibrary(xinputdllnames, &xinputdll_dll, xinputdllfuncs);
-#endif
 
 	Cmd_AddCommand("force_centerview", Force_CenterView_f, "recenters view (stops looking up/down)");
 	Cmd_AddCommand("vid_restart", VID_Restart_f, "restarts video system (closes and reopens the window, restarts renderer)");
