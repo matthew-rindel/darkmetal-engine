@@ -40,6 +40,7 @@ find_package(Vorbis REQUIRED)
 find_package(theora REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(freetype REQUIRED)
+find_package(SDL2 REQUIRED)
 
 add_library(${PROJECT_NAME}-system-shared STATIC 
                         src/thread_std.c 
@@ -51,57 +52,17 @@ add_library(${PROJECT_NAME}-system-shared STATIC
                         src/snd_mix.c)
 
 target_link_libraries(${PROJECT_NAME}-system-shared PUBLIC Vorbis::vorbisfile)
+target_link_libraries(${PROJECT_NAME}-system-shared PUBLIC Vorbis::vorbisfile)
 set_target_properties(${PROJECT_NAME}-system-shared PROPERTIES C_STANDARD 17)
 
-add_library(${PROJECT_NAME}-system-win32 EXCLUDE_FROM_ALL STATIC 
-                        src/vid_wgl.c
-                        src/snd_win.c
-                        src/sys_win.c)
-
-set_target_properties(${PROJECT_NAME}-system-win32 PROPERTIES C_STANDARD 17)
-
-
-add_library(${PROJECT_NAME}-system-linux EXCLUDE_FROM_ALL STATIC 
-                        src/vid_glx.c
-                        src/snd_coreaudio.c
-                        src/sys_linux.c)
-
-set_target_properties(${PROJECT_NAME}-system-linux PROPERTIES C_STANDARD 17)
-
-add_library(${PROJECT_NAME}-system-mac EXCLUDE_FROM_ALL STATIC 
-                        src/vid_agl.c
-                        src/snd_coreaudio.c
-                        src/sys_unix.c)
-
-set_target_properties(${PROJECT_NAME}-system-mac PROPERTIES C_STANDARD 17)
-
-find_package(SDL2)
-
-if(SDL2_FOUND)
-	add_library(${PROJECT_NAME}-system-sdl EXCLUDE_FROM_ALL STATIC
-							src/vid_sdl.c
-							src/snd_sdl.c
-							src/sys_sdl.c)
+add_library(${PROJECT_NAME}-system-sdl EXCLUDE_FROM_ALL STATIC
+    src/vid_sdl.c
+    src/snd_sdl.c
+    src/sys_sdl.c)
 							
-    target_link_libraries(${PROJECT_NAME}-system-sdl PRIVATE ${PROJECT_NAME}-system-shared SDL2::SDL2main)
-    set_target_properties(${PROJECT_NAME}-system-sdl PROPERTIES C_STANDARD 17)
-endif()
-
-
-foreach(SYS_TARGET IN ITEMS ${PROJECT_NAME}-system-win32 
-                            ${PROJECT_NAME}-system-linux 
-                            ${PROJECT_NAME}-system-mac)
-    target_link_libraries(${SYS_TARGET} PRIVATE ${PROJECT_NAME}-system-shared)
-endforeach()
-
-# TODO add a flag to disable sql2
-if(SDL2_FOUND)
-	add_library(${PROJECT_NAME}-system ALIAS ${PROJECT_NAME}-system-sdl) 
-elseif (WIN32)
-	add_library(${PROJECT_NAME}-system ALIAS ${PROJECT_NAME}-system-win32) 
-# TODO add check for UNIX based OSs for pthreads
-#else()
-endif()
+target_link_libraries(${PROJECT_NAME}-system-sdl PRIVATE ${PROJECT_NAME}-system-shared SDL2::SDL2main)
+set_target_properties(${PROJECT_NAME}-system-sdl PROPERTIES C_STANDARD 17)
+add_library(${PROJECT_NAME}-system ALIAS ${PROJECT_NAME}-system-sdl) 
 
 add_library(${PROJECT_NAME}-lhnet STATIC src/lhnet.c)
 set_target_properties(${PROJECT_NAME}-lhnet PROPERTIES C_STANDARD 17)
