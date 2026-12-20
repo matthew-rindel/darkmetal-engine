@@ -72,9 +72,6 @@ static qboolean vid_hasfocus = false;
 static qboolean vid_isfullscreen;
 static qboolean vid_usingvsync = false;
 static SDL_Joystick *vid_sdljoystick = NULL;
-// GAME_STEELSTORM specific
-static cvar_t *steelstorm_showing_map = NULL; // detect but do not create the cvar
-static cvar_t *steelstorm_showing_mousecursor = NULL; // detect but do not create the cvar
 
 static int win_half_width = 50;
 static int win_half_height = 50;
@@ -343,36 +340,8 @@ static int MapKey( unsigned int sdlkey )
 	}
 }
 
-qboolean VID_HasScreenKeyboardSupport(void)
-{
-	return SDL_HasScreenKeyboardSupport() != SDL_FALSE;
-}
-
-void VID_ShowKeyboard(qboolean show)
-{
-	if (!SDL_HasScreenKeyboardSupport())
-		return;
-
-	if (show)
-	{
-		if (!SDL_IsTextInputActive())
-			SDL_StartTextInput();
-	}
-	else
-	{
-		if (SDL_IsTextInputActive())
-			SDL_StopTextInput();
-	}
-}
-
-qboolean VID_ShowingKeyboard(void)
-{
-	return SDL_IsTextInputActive() != 0;
-}
-
 void VID_SetMouse(qboolean fullscreengrab, qboolean relative, qboolean hidecursor)
 {
-#ifndef DP_MOBILETOUCH
 #ifdef MACOSX
 	if(relative)
 		if(vid_usingmouse && (vid_usingnoaccel != !!apple_mouse_noaccel.integer))
@@ -442,250 +411,6 @@ void VID_SetMouse(qboolean fullscreengrab, qboolean relative, qboolean hidecurso
 		vid_usinghidecursor = hidecursor;
 		SDL_ShowCursor( hidecursor ? SDL_DISABLE : SDL_ENABLE);
 	}
-#endif
-}
-
-// multitouch[10][] represents the mouse pointer
-// multitouch[][0]: finger active
-// multitouch[][1]: Y
-// multitouch[][2]: Y
-// X and Y coordinates are 0-1.
-#define MAXFINGERS 11
-float multitouch[MAXFINGERS][3];
-
-// this one stores how many areas this finger has touched
-int multitouchs[MAXFINGERS];
-
-// modified heavily by ELUAN
-static qboolean VID_TouchscreenArea(int corner, float px, float py, float pwidth, float pheight, const char *icon, float textheight, const char *text, float *resultmove, qboolean *resultbutton, keynum_t key, const char *typedtext, float deadzone, float oversizepixels_x, float oversizepixels_y, qboolean iamexclusive)
-{
-	int finger;
-	float fx, fy, fwidth, fheight;
-	float overfx, overfy, overfwidth, overfheight;
-	float rel[3];
-	float sqsum;
-	qboolean button = false;
-	VectorClear(rel);
-	if (pwidth > 0 && pheight > 0)
-	{
-		if (corner & 1) px += vid_conwidth.value;
-		if (corner & 2) py += vid_conheight.value;
-		if (corner & 4) px += vid_conwidth.value * 0.5f;
-		if (corner & 8) py += vid_conheight.value * 0.5f;
-		if (corner & 16) {px *= vid_conwidth.value * (1.0f / 640.0f);py *= vid_conheight.value * (1.0f / 480.0f);pwidth *= vid_conwidth.value * (1.0f / 640.0f);pheight *= vid_conheight.value * (1.0f / 480.0f);}
-		fx = px / vid_conwidth.value;
-		fy = py / vid_conheight.value;
-		fwidth = pwidth / vid_conwidth.value;
-		fheight = pheight / vid_conheight.value;
-
-		// try to prevent oversizepixels_* from interfering with the iamexclusive cvar by not letting we start controlling from too far of the actual touch area (areas without resultbuttons should NEVER have the oversizepixels_* parameters set to anything other than 0)
-		if (resultbutton)
-			if (!(*resultbutton))
-			{
-				oversizepixels_x *= 0.2;
-				oversizepixels_y *= 0.2;
-			}
-
-		oversizepixels_x /= vid_conwidth.value;
-		oversizepixels_y /= vid_conheight.value;
-
-		overfx = fx - oversizepixels_x;
-		overfy = fy - oversizepixels_y;
-		overfwidth = fwidth + 2*oversizepixels_x;
-		overfheight = fheight + 2*oversizepixels_y;
-
-		for (finger = 0;finger < MAXFINGERS;finger++)
-		{
-			if (multitouchs[finger] && iamexclusive) // for this to work correctly, you must call touch areas in order of highest to lowest priority
-				continue;
-
-			if (multitouch[finger][0] && multitouch[finger][1] >= overfx && multitouch[finger][2] >= overfy && multitouch[finger][1] < overfx + overfwidth && multitouch[finger][2] < overfy + overfheight)
-			{
-				multitouchs[finger]++;
-
-				rel[0] = bound(-1, (multitouch[finger][1] - (fx + 0.5f * fwidth)) * (2.0f / fwidth), 1);
-				rel[1] = bound(-1, (multitouch[finger][2] - (fy + 0.5f * fheight)) * (2.0f / fheight), 1);
-				rel[2] = 0;
-
-				sqsum = rel[0]*rel[0] + rel[1]*rel[1];
-				// 2d deadzone
-				if (sqsum < deadzone*deadzone)
-				{
-					rel[0] = 0;
-					rel[1] = 0;
-				}
-				else if (sqsum > 1)
-				{
-					// ignore the third component
-					Vector2Normalize2(rel, rel);
-				}
-				button = true;
-				break;
-			}
-		}
-		if (scr_numtouchscreenareas < 128)
-		{
-			scr_touchscreenareas[scr_numtouchscreenareas].pic = icon;
-			scr_touchscreenareas[scr_numtouchscreenareas].text = text;
-			scr_touchscreenareas[scr_numtouchscreenareas].textheight = textheight;
-			scr_touchscreenareas[scr_numtouchscreenareas].rect[0] = px;
-			scr_touchscreenareas[scr_numtouchscreenareas].rect[1] = py;
-			scr_touchscreenareas[scr_numtouchscreenareas].rect[2] = pwidth;
-			scr_touchscreenareas[scr_numtouchscreenareas].rect[3] = pheight;
-			scr_touchscreenareas[scr_numtouchscreenareas].active = button;
-			// the pics may have alpha too.
-			scr_touchscreenareas[scr_numtouchscreenareas].activealpha = 1.f;
-			scr_touchscreenareas[scr_numtouchscreenareas].inactivealpha = 0.95f;
-			scr_numtouchscreenareas++;
-		}
-	}
-	if (resultmove)
-	{
-		if (button)
-			VectorCopy(rel, resultmove);
-		else
-			VectorClear(resultmove);
-	}
-	if (resultbutton)
-	{
-		if (*resultbutton != button)
-		{
-			if ((int)key > 0)
-				Key_Event(key, 0, button);
-			if (typedtext && typedtext[0] && !*resultbutton)
-			{
-				// FIXME: implement UTF8 support - nothing actually specifies a UTF8 string here yet, but should support it...
-				int i;
-				for (i = 0;typedtext[i];i++)
-				{
-					Key_Event(K_TEXT, typedtext[i], true);
-					Key_Event(K_TEXT, typedtext[i], false);
-				}
-			}
-		}
-		*resultbutton = button;
-	}
-	return button;
-}
-
-// ELUAN:
-// not reentrant, but we only need one mouse cursor anyway...
-static void VID_TouchscreenCursor(float px, float py, float pwidth, float pheight, qboolean *resultbutton, keynum_t key)
-{
-	int finger;
-	float fx, fy, fwidth, fheight;
-	qboolean button = false;
-	static int cursorfinger = -1;
-	static int cursorfreemovement = false;
-	static int canclick = false;
-	static int clickxy[2];
-	static int relclickxy[2];
-	static double clickrealtime = 0;
-
-	if (steelstorm_showing_mousecursor && steelstorm_showing_mousecursor->integer)
-	if (pwidth > 0 && pheight > 0)
-	{
-		fx = px / vid_conwidth.value;
-		fy = py / vid_conheight.value;
-		fwidth = pwidth / vid_conwidth.value;
-		fheight = pheight / vid_conheight.value;
-		for (finger = 0;finger < MAXFINGERS;finger++)
-		{
-			if (multitouch[finger][0] && multitouch[finger][1] >= fx && multitouch[finger][2] >= fy && multitouch[finger][1] < fx + fwidth && multitouch[finger][2] < fy + fheight)
-			{
-				if (cursorfinger == -1)
-				{
-					clickxy[0] =  multitouch[finger][1] * vid_width.value - 0.5f * pwidth;
-					clickxy[1] =  multitouch[finger][2] * vid_height.value - 0.5f * pheight;
-					relclickxy[0] =  (multitouch[finger][1] - fx) * vid_width.value - 0.5f * pwidth;
-					relclickxy[1] =  (multitouch[finger][2] - fy) * vid_height.value - 0.5f * pheight;
-				}
-				cursorfinger = finger;
-				button = true;
-				canclick = true;
-				cursorfreemovement = false;
-				break;
-			}
-		}
-		if (scr_numtouchscreenareas < 128)
-		{
-			if (clickrealtime + 1 > realtime)
-			{
-				scr_touchscreenareas[scr_numtouchscreenareas].pic = "gfx/gui/touch_puck_cur_click.tga";
-			}
-			else if (button)
-			{
-				scr_touchscreenareas[scr_numtouchscreenareas].pic = "gfx/gui/touch_puck_cur_touch.tga";
-			}
-			else
-			{
-				switch ((int)realtime * 10 % 20)
-				{
-				case 0:
-					scr_touchscreenareas[scr_numtouchscreenareas].pic = "gfx/gui/touch_puck_cur_touch.tga";
-					break;
-				default:
-					scr_touchscreenareas[scr_numtouchscreenareas].pic = "gfx/gui/touch_puck_cur_idle.tga";
-				}
-			}
-			scr_touchscreenareas[scr_numtouchscreenareas].text = "";
-			scr_touchscreenareas[scr_numtouchscreenareas].textheight = 0;
-			scr_touchscreenareas[scr_numtouchscreenareas].rect[0] = px;
-			scr_touchscreenareas[scr_numtouchscreenareas].rect[1] = py;
-			scr_touchscreenareas[scr_numtouchscreenareas].rect[2] = pwidth;
-			scr_touchscreenareas[scr_numtouchscreenareas].rect[3] = pheight;
-			scr_touchscreenareas[scr_numtouchscreenareas].active = button;
-			scr_touchscreenareas[scr_numtouchscreenareas].activealpha = 1.0f;
-			scr_touchscreenareas[scr_numtouchscreenareas].inactivealpha = 1.0f;
-			scr_numtouchscreenareas++;
-		}
-	}
-
-	if (cursorfinger != -1)
-	{
-		if (multitouch[cursorfinger][0])
-		{
-			if (multitouch[cursorfinger][1] * vid_width.value - 0.5f * pwidth < clickxy[0] - 1 ||
-				multitouch[cursorfinger][1] * vid_width.value - 0.5f * pwidth > clickxy[0] + 1 ||
-				multitouch[cursorfinger][2] * vid_height.value - 0.5f * pheight< clickxy[1] - 1 ||
-				multitouch[cursorfinger][2] * vid_height.value - 0.5f * pheight> clickxy[1] + 1) // finger drifted more than the allowed amount
-			{
-				cursorfreemovement = true;
-			}
-			if (cursorfreemovement)
-			{
-				// in_windowmouse_x* is in screen resolution coordinates, not console resolution
-				in_windowmouse_x = multitouch[cursorfinger][1] * vid_width.value - 0.5f * pwidth - relclickxy[0];
-				in_windowmouse_y = multitouch[cursorfinger][2] * vid_height.value - 0.5f * pheight - relclickxy[1];
-			}
-		}
-		else
-		{
-			cursorfinger = -1;
-		}
-	}
-
-	if (resultbutton)
-	{
-		if (/**resultbutton != button && */(int)key > 0)
-		{
-			if (!button && !cursorfreemovement && canclick)
-			{
-				Key_Event(key, 0, true);
-				canclick = false;
-				clickrealtime = realtime;
-			}
-
-			// SS:BR can't qc can't cope with presses and releases on the same frame
-			if (clickrealtime && clickrealtime + 0.1 < realtime)
-			{
-				Key_Event(key, 0, false);
-				clickrealtime = 0;
-			}
-		}
-
-		*resultbutton = button;
-	}
 }
 
 void VID_BuildJoyState(vid_joystate_t *joystate)
@@ -709,233 +434,6 @@ void VID_BuildJoyState(vid_joystate_t *joystate)
 	VID_Shared_BuildJoyState_Finish(joystate);
 }
 
-// clear every touch screen area, except the one with button[skip]
-#define Vid_ClearAllTouchscreenAreas(skip) \
-	if (skip != 0) \
-		VID_TouchscreenCursor(0, 0, 0, 0, &buttons[0], K_MOUSE1); \
-	if (skip != 1) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, move, &buttons[1], K_MOUSE4, NULL, 0, 0, 0, false); \
-	if (skip != 2) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, aim,  &buttons[2], K_MOUSE5, NULL, 0, 0, 0, false); \
-	if (skip != 3) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[3], K_SHIFT, NULL, 0, 0, 0, false); \
-	if (skip != 4) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[4], K_MOUSE2, NULL, 0, 0, 0, false); \
-	if (skip != 9) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[9], K_MOUSE3, NULL, 0, 0, 0, false); \
-	if (skip != 10) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[10], (keynum_t)'m', NULL, 0, 0, 0, false); \
-	if (skip != 11) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[11], (keynum_t)'b', NULL, 0, 0, 0, false); \
-	if (skip != 12) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[12], (keynum_t)'q', NULL, 0, 0, 0, false); \
-	if (skip != 13) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[13], (keynum_t)'`', NULL, 0, 0, 0, false); \
-	if (skip != 14) \
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[14], K_ESCAPE, NULL, 0, 0, 0, false); \
-	if (skip != 15) \
-		VID_TouchscreenArea( 0,  0,  0,  0,  0, NULL                         , 0.0f, NULL, NULL, &buttons[15], K_SPACE, NULL, 0, 0, 0, false); \
-
-/////////////////////
-// Movement handling
-////
-
-static void IN_Move_TouchScreen_SteelStorm(void)
-{
-	// ELUAN
-	int i, numfingers;
-	float xscale, yscale;
-	float move[3], aim[3];
-	static qboolean oldbuttons[128];
-	static qboolean buttons[128];
-	static keydest_t oldkeydest;
-	keydest_t keydest = (key_consoleactive & KEY_CONSOLEACTIVE_USER) ? key_console : key_dest;
-	memcpy(oldbuttons, buttons, sizeof(oldbuttons));
-	memset(multitouchs, 0, sizeof(multitouchs));
-
-	for (i = 0, numfingers = 0; i < MAXFINGERS - 1; i++)
-		if (multitouch[i][0])
-			numfingers++;
-
-	/*
-	Enable this to use a mouse as a touch device (it may conflict with the iamexclusive parameter if a finger is also reported as a mouse at the same location
-	if (numfingers == 1)
-	{
-		multitouch[MAXFINGERS-1][0] = SDL_GetMouseState(&x, &y) ? 11 : 0;
-		multitouch[MAXFINGERS-1][1] = (float)x / vid.width;
-		multitouch[MAXFINGERS-1][2] = (float)y / vid.height;
-	}
-	else
-	{
-		// disable it so it doesn't get stuck, because SDL seems to stop updating it if there are more than 1 finger on screen
-		multitouch[MAXFINGERS-1][0] = 0;
-	}*/
-
-	if (oldkeydest != keydest)
-	{
-		switch(keydest)
-		{
-		case key_game: VID_ShowKeyboard(false);break;
-		case key_console: VID_ShowKeyboard(true);break;
-		case key_message: VID_ShowKeyboard(true);break;
-		default: break; /* qc extensions control the other cases */
-		}
-	}
-	oldkeydest = keydest;
-	// TODO: make touchscreen areas controlled by a config file or the VMs. THIS IS A MESS!
-	// TODO: can't just clear buttons[] when entering a new keydest, some keys would remain pressed
-	// SS:BR menuqc has many peculiarities, including that it can't accept more than one command per frame and pressing and releasing on the same frame
-
-	// Tuned for the SGS3, use it's value as a base. CLEAN THIS.
-	xscale = vid_touchscreen_density.value / 2.0f;
-	yscale = vid_touchscreen_density.value / 2.0f;
-	switch(keydest)
-	{
-	case key_console:
-		Vid_ClearAllTouchscreenAreas(14);
-		VID_TouchscreenArea( 0,   0, 160,  64,  64, "gfx/gui/touch_menu_button.tga"         , 0.0f, NULL, NULL, &buttons[14], K_ESCAPE, NULL, 0, 0, 0, false);
-		break;
-	case key_game:
-		if (steelstorm_showing_map && steelstorm_showing_map->integer) // FIXME: another hack to be removed when touchscreen areas go to QC
-		{
-			VID_TouchscreenArea( 0,   0,   0, vid_conwidth.value, vid_conheight.value, NULL                         , 0.0f, NULL, NULL, &buttons[10], (keynum_t)'m', NULL, 0, 0, 0, false);
-			Vid_ClearAllTouchscreenAreas(10);
-		}
-		else if (steelstorm_showing_mousecursor && steelstorm_showing_mousecursor->integer)
-		{
-			// in_windowmouse_x* is in screen resolution coordinates, not console resolution
-			VID_TouchscreenCursor((float)in_windowmouse_x/vid_width.value*vid_conwidth.value, (float)in_windowmouse_y/vid_height.value*vid_conheight.value, 192*xscale, 192*yscale, &buttons[0], K_MOUSE1);
-			Vid_ClearAllTouchscreenAreas(0);
-		}
-		else
-		{
-			VID_TouchscreenCursor(0, 0, 0, 0, &buttons[0], K_MOUSE1);
-
-			VID_TouchscreenArea( 2,16*xscale,-240*yscale, 224*xscale, 224*yscale, "gfx/gui/touch_l_thumb_dpad.tga", 0.0f, NULL, move, &buttons[1], (keynum_t)0, NULL, 0.15, 112*xscale, 112*yscale, false);
-
-			VID_TouchscreenArea( 3,-240*xscale,-160*yscale, 224*xscale, 128*yscale, "gfx/gui/touch_r_thumb_turn_n_shoot.tga"    , 0.0f, NULL, NULL,  0, (keynum_t)0, NULL, 0, 56*xscale, 0, false);
-			VID_TouchscreenArea( 3,-240*xscale,-256*yscale, 224*xscale, 224*yscale, NULL    , 0.0f, NULL, aim,  &buttons[2], (keynum_t)0, NULL, 0.2, 56*xscale, 0, false);
-
-			VID_TouchscreenArea( 2, (vid_conwidth.value / 2) - 128,-80,  256,  80, NULL, 0.0f, NULL, NULL, &buttons[3], K_SHIFT, NULL, 0, 0, 0, true);
-
-			VID_TouchscreenArea( 3,-240*xscale,-256*yscale, 224*xscale,  64*yscale, "gfx/gui/touch_secondary_slide.tga", 0.0f, NULL, NULL, &buttons[4], K_MOUSE2, NULL, 0, 56*xscale, 0, false);
-			VID_TouchscreenArea( 3,-240*xscale,-256*yscale, 224*xscale,  160*yscale, NULL , 0.0f, NULL, NULL, &buttons[9], K_MOUSE3, NULL, 0.2, 56*xscale, 0, false);
-
-			VID_TouchscreenArea( 1,-100,   0, 100, 100, NULL                         , 0.0f, NULL, NULL, &buttons[10], (keynum_t)'m', NULL, 0, 0, 0, true);
-			VID_TouchscreenArea( 1,-100, 120, 100, 100, NULL                         , 0.0f, NULL, NULL, &buttons[11], (keynum_t)'b', NULL, 0, 0, 0, true);
-			VID_TouchscreenArea( 0,   0,   0,  64,  64, NULL                         , 0.0f, NULL, NULL, &buttons[12], (keynum_t)'q', NULL, 0, 0, 0, true);
-			if (developer.integer)
-				VID_TouchscreenArea( 0,   0,  96,  64,  64, NULL                         , 0.0f, NULL, NULL, &buttons[13], (keynum_t)'`', NULL, 0, 0, 0, true);
-			else
-				VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[13], (keynum_t)'`', NULL, 0, 0, 0, false);
-			VID_TouchscreenArea( 0,   0, 160,  64,  64, "gfx/gui/touch_menu_button.tga"         , 0.0f, NULL, NULL, &buttons[14], K_ESCAPE, NULL, 0, 0, 0, true);
-			switch(cl.activeweapon)
-			{
-			case 14:
-				VID_TouchscreenArea( 2,  16*xscale,-320*yscale, 224*xscale, 64*yscale, "gfx/gui/touch_booster.tga" , 0.0f, NULL, NULL, &buttons[15], K_SPACE, NULL, 0, 0, 0, true);
-				break;
-			case 12:
-				VID_TouchscreenArea( 2,  16*xscale,-320*yscale, 224*xscale, 64*yscale, "gfx/gui/touch_shockwave.tga" , 0.0f, NULL, NULL, &buttons[15], K_SPACE, NULL, 0, 0, 0, true);
-				break;
-			default:
-				VID_TouchscreenArea( 0,  0,  0,  0,  0, NULL , 0.0f, NULL, NULL, &buttons[15], K_SPACE, NULL, 0, 0, 0, false);
-			}
-		}
-		break;
-	default:
-		if (!steelstorm_showing_mousecursor || !steelstorm_showing_mousecursor->integer)
-		{
-			Vid_ClearAllTouchscreenAreas(14);
-			// this way we can skip cutscenes
-			VID_TouchscreenArea( 0,   0,   0, vid_conwidth.value, vid_conheight.value, NULL                         , 0.0f, NULL, NULL, &buttons[14], K_ESCAPE, NULL, 0, 0, 0, false);
-		}
-		else
-		{
-			// in_windowmouse_x* is in screen resolution coordinates, not console resolution
-			VID_TouchscreenCursor((float)in_windowmouse_x/vid_width.value*vid_conwidth.value, (float)in_windowmouse_y/vid_height.value*vid_conheight.value, 192*xscale, 192*yscale, &buttons[0], K_MOUSE1);
-			Vid_ClearAllTouchscreenAreas(0);
-		}
-		break;
-	}
-
-	if (VID_ShowingKeyboard() && (float)in_windowmouse_y > vid_height.value / 2 - 10)
-		in_windowmouse_y = 128;
-
-	cl.cmd.forwardmove -= move[1] * cl_forwardspeed.value;
-	cl.cmd.sidemove += move[0] * cl_sidespeed.value;
-	cl.viewangles[0] += aim[1] * cl_pitchspeed.value * cl.realframetime;
-	cl.viewangles[1] -= aim[0] * cl_yawspeed.value * cl.realframetime;
-}
-
-static void IN_Move_TouchScreen_Quake(void)
-{
-	int x, y;
-	float move[3], aim[3], click[3];
-	static qboolean oldbuttons[128];
-	static qboolean buttons[128];
-	keydest_t keydest = (key_consoleactive & KEY_CONSOLEACTIVE_USER) ? key_console : key_dest;
-	memcpy(oldbuttons, buttons, sizeof(oldbuttons));
-	memset(multitouchs, 0, sizeof(multitouchs));
-
-	// simple quake controls
-	multitouch[MAXFINGERS-1][0] = SDL_GetMouseState(&x, &y);
-	multitouch[MAXFINGERS-1][1] = x * 32768 / vid.width;
-	multitouch[MAXFINGERS-1][2] = y * 32768 / vid.height;
-
-	// top of screen is toggleconsole and K_ESCAPE
-	switch(keydest)
-	{
-	case key_console:
-		VID_TouchscreenArea( 0,   0,   0,  64,  64, NULL                         , 0.0f, NULL, NULL, &buttons[13], (keynum_t)'`', NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,  64,   0,  64,  64, "gfx/touch_menu.tga"         , 0.0f, NULL, NULL, &buttons[14], K_ESCAPE, NULL, 0, 0, 0, true);
-		if (!VID_ShowingKeyboard())
-		{
-			// user entered a command, close the console now
-			Con_ToggleConsole_f();
-		}
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[15], (keynum_t)0, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, move, &buttons[0], K_MOUSE4, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, aim,  &buttons[1], K_MOUSE5, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, click,&buttons[2], K_MOUSE1, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[3], K_SPACE, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[4], K_MOUSE2, NULL, 0, 0, 0, true);
-		break;
-	case key_game:
-		VID_TouchscreenArea( 0,   0,   0,  64,  64, NULL                         , 0.0f, NULL, NULL, &buttons[13], (keynum_t)'`', NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,  64,   0,  64,  64, "gfx/touch_menu.tga"         , 0.0f, NULL, NULL, &buttons[14], K_ESCAPE, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 2,   0,-128, 128, 128, "gfx/touch_movebutton.tga"   , 0.0f, NULL, move, &buttons[0], K_MOUSE4, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 3,-128,-128, 128, 128, "gfx/touch_aimbutton.tga"    , 0.0f, NULL, aim,  &buttons[1], K_MOUSE5, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 2,   0,-160,  64,  32, "gfx/touch_jumpbutton.tga"   , 0.0f, NULL, NULL, &buttons[3], K_SPACE, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 3,-128,-160,  64,  32, "gfx/touch_attackbutton.tga" , 0.0f, NULL, NULL, &buttons[2], K_MOUSE1, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 3, -64,-160,  64,  32, "gfx/touch_attack2button.tga", 0.0f, NULL, NULL, &buttons[4], K_MOUSE2, NULL, 0, 0, 0, true);
-		buttons[15] = false;
-		break;
-	default:
-		VID_TouchscreenArea( 0,   0,   0,  64,  64, NULL                         , 0.0f, NULL, NULL, &buttons[13], (keynum_t)'`', NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,  64,   0,  64,  64, "gfx/touch_menu.tga"         , 0.0f, NULL, NULL, &buttons[14], K_ESCAPE, NULL, 0, 0, 0, true);
-		// in menus, an icon in the corner activates keyboard
-		VID_TouchscreenArea( 2,   0, -32,  32,  32, "gfx/touch_keyboard.tga"     , 0.0f, NULL, NULL, &buttons[15], (keynum_t)0, NULL, 0, 0, 0, true);
-		if (buttons[15])
-			VID_ShowKeyboard(true);
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, move, &buttons[0], K_MOUSE4, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, aim,  &buttons[1], K_MOUSE5, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea(16, -320,-480,640, 960, NULL                         , 0.0f, NULL, click,&buttons[2], K_MOUSE1, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[3], K_SPACE, NULL, 0, 0, 0, true);
-		VID_TouchscreenArea( 0,   0,   0,   0,   0, NULL                         , 0.0f, NULL, NULL, &buttons[4], K_MOUSE2, NULL, 0, 0, 0, true);
-		if (buttons[2])
-		{
-			in_windowmouse_x = x;
-			in_windowmouse_y = y;
-		}
-		break;
-	}
-
-	cl.cmd.forwardmove -= move[1] * cl_forwardspeed.value;
-	cl.cmd.sidemove += move[0] * cl_sidespeed.value;
-	cl.viewangles[0] += aim[1] * cl_pitchspeed.value * cl.realframetime;
-	cl.viewangles[1] -= aim[0] * cl_yawspeed.value * cl.realframetime;
-}
-
 void IN_Move( void )
 {
 	static int old_x = 0, old_y = 0;
@@ -943,56 +441,39 @@ void IN_Move( void )
 	int x, y;
 	vid_joystate_t joystate;
 
-	scr_numtouchscreenareas = 0;
+	if (vid_usingmouse)
+	{
+		if (vid_stick_mouse.integer || !vid_usingmouse_relativeworks)
+		{
+			// have the mouse stuck in the middle, example use: prevent expose effect of beryl during the game when not using
+			// window grabbing. --blub
 
-	if (vid_touchscreen.integer)
-	{
-		switch(gamemode)
-		{
-		case GAME_STEELSTORM:
-			IN_Move_TouchScreen_SteelStorm();
-			break;
-		default:
-			IN_Move_TouchScreen_Quake();
-			break;
-		}
-	}
-	else
-	{
-		if (vid_usingmouse)
-		{
-			if (vid_stick_mouse.integer || !vid_usingmouse_relativeworks)
+			// we need 2 frames to initialize the center position
+			if(!stuck)
 			{
-				// have the mouse stuck in the middle, example use: prevent expose effect of beryl during the game when not using
-				// window grabbing. --blub
-	
-				// we need 2 frames to initialize the center position
-				if(!stuck)
-				{
-					SDL_WarpMouseInWindow(window, win_half_width, win_half_height);
-					SDL_GetMouseState(&x, &y);
-					SDL_GetRelativeMouseState(&x, &y);
-					++stuck;
-				} else {
-					SDL_GetRelativeMouseState(&x, &y);
-					in_mouse_x = x + old_x;
-					in_mouse_y = y + old_y;
-					SDL_GetMouseState(&x, &y);
-					old_x = x - win_half_width;
-					old_y = y - win_half_height;
-					SDL_WarpMouseInWindow(window, win_half_width, win_half_height);
-				}
+				SDL_WarpMouseInWindow(window, win_half_width, win_half_height);
+				SDL_GetMouseState(&x, &y);
+				SDL_GetRelativeMouseState(&x, &y);
+				++stuck;
 			} else {
-				SDL_GetRelativeMouseState( &x, &y );
-				in_mouse_x = x;
-				in_mouse_y = y;
+				SDL_GetRelativeMouseState(&x, &y);
+				in_mouse_x = x + old_x;
+				in_mouse_y = y + old_y;
+				SDL_GetMouseState(&x, &y);
+				old_x = x - win_half_width;
+				old_y = y - win_half_height;
+				SDL_WarpMouseInWindow(window, win_half_width, win_half_height);
 			}
+		} else {
+			SDL_GetRelativeMouseState( &x, &y );
+			in_mouse_x = x;
+			in_mouse_y = y;
 		}
-
-		SDL_GetMouseState(&x, &y);
-		in_windowmouse_x = x;
-		in_windowmouse_y = y;
 	}
+
+	SDL_GetMouseState(&x, &y);
+	in_windowmouse_x = x;
+	in_windowmouse_y = y;
 
 	VID_BuildJoyState(&joystate);
 	VID_ApplyJoyState(&joystate);
@@ -1060,7 +541,6 @@ void Sys_SendKeyEvents( void )
 				break;
 			case SDL_MOUSEBUTTONDOWN:
 			case SDL_MOUSEBUTTONUP:
-				if (!vid_touchscreen.integer)
 				if (event.button.button > 0 && event.button.button <= ARRAY_SIZE(buttonremap))
 					Key_Event( buttonremap[event.button.button - 1], 0, event.button.state == SDL_PRESSED );
 				break;
@@ -1177,46 +657,6 @@ void Sys_SendKeyEvents( void )
 				}
 				break;
 			case SDL_MOUSEMOTION:
-				break;
-			case SDL_FINGERDOWN:
-				for (i = 0;i < MAXFINGERS-1;i++)
-				{
-					if (!multitouch[i][0])
-					{
-						multitouch[i][0] = event.tfinger.fingerId + 1;
-						multitouch[i][1] = event.tfinger.x;
-						multitouch[i][2] = event.tfinger.y;
-						// TODO: use event.tfinger.pressure?
-						break;
-					}
-				}
-				if (i == MAXFINGERS-1)
-					Con_DPrintf("Too many fingers at once!\n");
-				break;
-			case SDL_FINGERUP:
-				for (i = 0;i < MAXFINGERS-1;i++)
-				{
-					if (multitouch[i][0] == event.tfinger.fingerId + 1)
-					{
-						multitouch[i][0] = 0;
-						break;
-					}
-				}
-				if (i == MAXFINGERS-1)
-					Con_DPrintf("No SDL_FINGERDOWN event matches this SDL_FINGERMOTION event\n");
-				break;
-			case SDL_FINGERMOTION:
-				for (i = 0;i < MAXFINGERS-1;i++)
-				{
-					if (multitouch[i][0] == event.tfinger.fingerId + 1)
-					{
-						multitouch[i][1] = event.tfinger.x;
-						multitouch[i][2] = event.tfinger.y;
-						break;
-					}
-				}
-				if (i == MAXFINGERS-1)
-					Con_DPrintf("No SDL_FINGERDOWN event matches this SDL_FINGERMOTION event\n");
 				break;
 			default:
 				break;
@@ -1846,9 +1286,6 @@ void VID_Init (void)
 	Cvar_RegisterVariable(&apple_mouse_noaccel);
 #endif
 #endif
-#ifdef DP_MOBILETOUCH
-	Cvar_SetValueQuick(&vid_touchscreen, 1);
-#endif
 
 #ifdef SDL_R_RESTART
 	R_RegisterModule("SDL", sdl_start, sdl_shutdown, sdl_newmap, NULL, NULL);
@@ -1956,12 +1393,6 @@ static qboolean VID_InitModeGL(viddef_mode_t *mode)
 	}
 #endif
 
-#ifdef DP_MOBILETOUCH
-	// mobile platforms are always fullscreen, we'll get the resolution after opening the window
-	mode->fullscreen = true;
-	// hide the menu with SDL_WINDOW_BORDERLESS
-	windowflags |= SDL_WINDOW_FULLSCREEN | SDL_WINDOW_BORDERLESS;
-#endif
 #ifndef USE_GLES2
 	if ((qglGetString = (const GLubyte* (GLAPIENTRY *)(GLenum name))GL_GetProcAddress("glGetString")) == NULL)
 	{
@@ -2131,14 +1562,9 @@ static qboolean VID_InitModeSoft(viddef_mode_t *mode)
 
 qboolean VID_InitMode(viddef_mode_t *mode)
 {
-	// GAME_STEELSTORM specific
-	steelstorm_showing_map = Cvar_FindVar("steelstorm_showing_map");
-	steelstorm_showing_mousecursor = Cvar_FindVar("steelstorm_showing_mousecursor");
-
 	if (!SDL_WasInit(SDL_INIT_VIDEO) && SDL_InitSubSystem(SDL_INIT_VIDEO) < 0)
 		Sys_Error ("Failed to init SDL video subsystem: %s", SDL_GetError());
 
-	Cvar_SetValueQuick(&vid_touchscreen_supportshowkeyboard, SDL_HasScreenKeyboardSupport() ? 1 : 0);
 #ifdef SSE_POSSIBLE
 	if (vid_soft.integer)
 		return VID_InitModeSoft(mode);

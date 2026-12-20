@@ -4419,13 +4419,6 @@ void GL_Main_Init(void)
 	Cvar_RegisterVariable(&r_batch_dynamicbuffer);
 	if (gamemode == GAME_NEHAHRA || gamemode == GAME_TENEBRAE)
 		Cvar_SetValue("r_fullbrights", 0);
-#ifdef DP_MOBILETOUCH
-	// GLES devices have terrible depth precision in general, so...
-	Cvar_SetValueQuick(&r_nearclip, 4);
-	Cvar_SetValueQuick(&r_farclip_base, 4096);
-	Cvar_SetValueQuick(&r_farclip_world, 0);
-	Cvar_SetValueQuick(&r_useinfinitefarclip, 0);
-#endif
 	R_RegisterModule("GL_Main", gl_main_start, gl_main_shutdown, gl_main_newmap, NULL, NULL);
 }
 
