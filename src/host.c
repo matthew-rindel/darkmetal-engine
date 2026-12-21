@@ -45,6 +45,7 @@ Memory is cleared / released when a server or client begins, not when they end.
 
 */
 
+extern float in_mouse_x, in_mouse_y;
 // how many frames have occurred
 // (checked by Host_Error and Host_SaveConfig_f)
 int host_framecount = 0;
@@ -1286,7 +1287,7 @@ static void Host_Init (void)
 #ifdef CONFIG_MENU
 		MR_Init_Commands();
 #endif
-		VID_Shared_Init();
+		IN_Init();
 		VID_Init();
 		Render_Init();
 		S_Init();
@@ -1445,6 +1446,7 @@ void Host_Shutdown(void)
 	if (cls.state != ca_dedicated)
 	{
 		R_Modules_Shutdown();
+		IN_Shutdown();
 		VID_Shutdown();
 	}
 

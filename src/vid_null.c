@@ -51,10 +51,6 @@ static void InitSig(void)
 #endif
 }
 
-void IN_SetMouse (qboolean fullscreengrab, qboolean relative, qboolean hidecursor)
-{
-}
-
 void VID_Finish (void)
 {
 }
@@ -69,9 +65,11 @@ int VID_GetGamma(unsigned short *ramps, int rampsize)
 	return FALSE;
 }
 
+void VID_Shared_Init();
 void VID_Init(void)
 {
 	InitSig(); // trap evil signals
+	VID_Shared_Init();
 }
 
 qboolean VID_InitMode(viddef_mode_t *mode)
@@ -82,18 +80,6 @@ qboolean VID_InitMode(viddef_mode_t *mode)
 void *GL_GetProcAddress(const char *name)
 {
 	return NULL;
-}
-
-void Sys_SendKeyEvents(void)
-{
-}
-
-void IN_BuildJoyState(in_joystate_t *joystate)
-{
-}
-
-void IN_Move(void)
-{
 }
 
 vid_mode_t *VID_GetDesktopMode(void)

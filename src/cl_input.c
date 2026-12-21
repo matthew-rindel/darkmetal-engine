@@ -60,7 +60,8 @@ kbutton_t	in_button9, in_button10, in_button11, in_button12, in_button13, in_but
 
 int			in_impulse;
 
-
+extern float in_windowmouse_x, in_windowmouse_y;
+extern float in_mouse_x, in_mouse_y;
 
 static void KeyDown (kbutton_t *b)
 {

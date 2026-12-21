@@ -9,6 +9,8 @@
 
 //============================================================================
 // Menu
+extern float in_windowmouse_x, in_windowmouse_y;
+extern float in_mouse_x, in_mouse_y;
 
 const char *vm_m_extensions =
 "BX_WAL_SUPPORT "

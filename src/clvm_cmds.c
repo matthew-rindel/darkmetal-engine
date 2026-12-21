@@ -22,6 +22,8 @@
 
 extern cvar_t v_flipped;
 extern cvar_t r_equalize_entities_fullbright;
+extern float in_windowmouse_x, in_windowmouse_y;
+extern float in_mouse_x, in_mouse_y;
 
 r_refdef_view_t csqc_original_r_refdef_view;
 r_refdef_view_t csqc_main_r_refdef_view;

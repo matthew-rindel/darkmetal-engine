@@ -15,6 +15,7 @@
 // we have to include snd_main.h here only to get access to snd_renderbuffer->format.speed when writing the AVI headers
 #include "snd_main.h"
 
+extern cvar_t in_mouse;
 cvar_t scr_viewsize = {CVAR_SAVE, "viewsize","100", "how large the view should be, 110 disables inventory bar, 120 disables status bar"};
 cvar_t scr_fov = {CVAR_SAVE, "fov","90", "field of vision, 1-170 degrees, default 90, some players use 110-130"};
 cvar_t scr_conalpha = {CVAR_SAVE, "scr_conalpha", "1", "opacity of console background gfx/conback"};
@@ -2478,7 +2479,7 @@ static void SCR_DrawLoadingScreen_SharedSetup (qboolean clear)
 	char vabuf[1024];
 	// release mouse grab while loading
 	if (!vid.fullscreen)
-		IN_SetMouse(false, false, false);
+		IN_SetMouse(false, false);
 //	CHECKGLERROR
 	r_refdef.draw2dstage = true;
 	R_Viewport_InitOrtho(&viewport, &identitymatrix, 0, 0, vid.width, vid.height, 0, 0, vid_conwidth.integer, vid_conheight.integer, -10, 100, NULL);
@@ -2934,15 +2935,15 @@ void CL_UpdateScreen(void)
 		qglFlush(); // FIXME: should we really be using qglFlush here?
 
 	if (!vid_activewindow)
-		IN_SetMouse(false, false, false);
+		IN_SetMouse(false, false);
 	else if (key_consoleactive)
-		IN_SetMouse(vid.fullscreen, false, false);
+		IN_SetMouse(false, false);
 	else if (key_dest == key_menu_grabbed)
-		IN_SetMouse(true, in_mouse.integer && !in_client_mouse, true);
+		IN_SetMouse(in_mouse.integer && !in_client_mouse, true);
 	else if (key_dest == key_menu)
-		IN_SetMouse(vid.fullscreen, in_mouse.integer && !in_client_mouse, true);
+		IN_SetMouse(in_mouse.integer && !in_client_mouse, true);
 	else
-		IN_SetMouse(vid.fullscreen, in_mouse.integer && !cl.csqc_wantsmousemove && cl_prydoncursor.integer <= 0 && (!cls.demoplayback || cl_demo_mousegrab.integer), true);
+		IN_SetMouse(in_mouse.integer && !cl.csqc_wantsmousemove && cl_prydoncursor.integer <= 0 && (!cls.demoplayback || cl_demo_mousegrab.integer), true);
 
 	VID_Finish();
 }

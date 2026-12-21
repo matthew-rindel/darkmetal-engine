@@ -144,26 +144,6 @@ extern viddef_t vid;
 extern void (*vid_menudrawfn)(void);
 extern void (*vid_menukeyfn)(int key);
 
-#define MAXJOYAXIS 16
-// if this is changed, the corresponding code in vid_shared.c must be updated
-#define MAXJOYBUTTON 36
-typedef struct in_joystate_s
-{
-	float axis[MAXJOYAXIS]; // -1 to +1
-	unsigned char button[MAXJOYBUTTON]; // 0 or 1
-	qboolean is360; // indicates this joystick is a Microsoft Xbox 360 Controller For Windows
-}
-in_joystate_t;
-
-float IN_Joystate_GetAxis(const in_joystate_t *joystate, int axis, float sensitivity, float deadzone);
-void IN_ApplyJoyState(in_joystate_t *joystate);
-void IN_BuildJoyState(in_joystate_t *joystate);
-void IN_Shared_BuildJoyState_Begin(in_joystate_t *joystate);
-void IN_Shared_BuildJoyState_Finish(in_joystate_t *joystate);
-int IN_Shared_SetJoystick(int index);
-qboolean IN_JoyBlockEmulatedKeys(int keycode);
-void IN_EnableJoystick(qboolean enable);
-
 extern qboolean vid_hidden;
 extern qboolean vid_activewindow;
 extern cvar_t vid_hardwaregammasupported;
@@ -182,9 +162,6 @@ extern cvar_t vid_samples;
 extern cvar_t vid_refreshrate;
 extern cvar_t vid_userefreshrate;
 extern cvar_t vid_vsync;
-extern cvar_t in_mouse;
-extern cvar_t in_grabkeyboard;
-extern cvar_t in_stick_mouse;
 extern cvar_t vid_resizable;
 extern cvar_t vid_desktopfullscreen;
 extern cvar_t vid_minwidth;
@@ -228,8 +205,6 @@ extern char gl_driver[256];
 void *GL_GetProcAddress(const char *name);
 qboolean GL_CheckExtension(const char *minglver_or_ext, const dllfunction_t *funcs, const char *disableparm, int silent);
 
-void VID_Shared_Init(void);
-
 void GL_Init (void);
 
 void VID_ClearExtensions(void);
@@ -264,7 +239,6 @@ void VID_UpdateGamma(qboolean force, int rampsize);
 // (called from various shutdown/deactivation functions)
 void VID_RestoreSystemGamma(void);
 
-void IN_SetMouse (qboolean fullscreengrab, qboolean relative, qboolean hidecursor);
 void VID_Finish (void);
 
 void VID_Restart_f(void);

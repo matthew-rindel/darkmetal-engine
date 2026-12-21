@@ -45,7 +45,8 @@ find_package(SDL2 REQUIRED)
 add_library(${PROJECT_NAME}-system-shared STATIC 
                         src/thread_std.c 
                         src/sys_shared.c
-                        src/vid_shared.c                        
+                        src/vid_shared.c
+                        src/in_shared.c
                         src/snd_wav.c
                         src/snd_ogg.c
                         src/snd_mem.c
@@ -58,7 +59,8 @@ set_target_properties(${PROJECT_NAME}-system-shared PROPERTIES C_STANDARD 17)
 add_library(${PROJECT_NAME}-system-sdl EXCLUDE_FROM_ALL STATIC
     src/vid_sdl.c
     src/snd_sdl.c
-    src/sys_sdl.c)
+    src/sys_sdl.c
+    src/in_sdl.c)
 							
 target_link_libraries(${PROJECT_NAME}-system-sdl PRIVATE ${PROJECT_NAME}-system-shared SDL2::SDL2main)
 set_target_properties(${PROJECT_NAME}-system-sdl PROPERTIES C_STANDARD 17)

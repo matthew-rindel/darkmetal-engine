@@ -26,8 +26,6 @@ extern cvar_t in_pitch_min;
 extern cvar_t in_pitch_max;
 
 extern qboolean in_client_mouse;
-extern float in_windowmouse_x, in_windowmouse_y;
-extern float in_mouse_x, in_mouse_y;
 
 //enum input_dest_e {input_game,input_message,input_menu} input_dest;
 
@@ -48,6 +46,29 @@ typedef struct
 in_bestweapon_info_t;
 extern in_bestweapon_info_t in_bestweapon_info[IN_BESTWEAPON_MAX];
 void IN_BestWeapon_ResetData(void); ///< call before each map so QC can start from a clean state
+
+#define MAXJOYAXIS 16
+// if this is changed, the corresponding code in vid_shared.c must be updated
+#define MAXJOYBUTTON 36
+typedef struct in_joystate_s
+{
+	float axis[MAXJOYAXIS]; // -1 to +1
+	unsigned char button[MAXJOYBUTTON]; // 0 or 1
+	qboolean is360; // indicates this joystick is a Microsoft Xbox 360 Controller For Windows
+}
+in_joystate_t;
+
+float IN_Joystate_GetAxis(const in_joystate_t* joystate, int axis, float sensitivity, float deadzone);
+void IN_ApplyJoyState(in_joystate_t* joystate);
+void IN_BuildJoyState(in_joystate_t* joystate);
+void IN_Shared_BuildJoyState_Begin(in_joystate_t* joystate);
+void IN_Shared_BuildJoyState_Finish(in_joystate_t* joystate);
+int IN_Shared_SetJoystick(int index);
+qboolean IN_JoyBlockEmulatedKeys(int keycode);
+void IN_EnableJoystick(qboolean enable);
+void IN_SetMouse(qboolean relative, qboolean hidecursor);
+void IN_Init();
+void IN_Shutdown();
 
 #endif
 
