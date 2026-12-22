@@ -54,18 +54,12 @@ typedef struct in_joystate_s
 {
 	float axis[MAXJOYAXIS]; // -1 to +1
 	unsigned char button[MAXJOYBUTTON]; // 0 or 1
-	qboolean is360; // indicates this joystick is a Microsoft Xbox 360 Controller For Windows
+	qboolean isController; // indicates this joystick is a Microsoft Xbox 360 Controller For Windows
 }
 in_joystate_t;
 
 float IN_Joystate_GetAxis(const in_joystate_t* joystate, int axis, float sensitivity, float deadzone);
 void IN_ApplyJoyState(in_joystate_t* joystate);
-void IN_BuildJoyState(in_joystate_t* joystate);
-void IN_Shared_BuildJoyState_Begin(in_joystate_t* joystate);
-void IN_Shared_BuildJoyState_Finish(in_joystate_t* joystate);
-int IN_Shared_SetJoystick(int index);
-qboolean IN_JoyBlockEmulatedKeys(int keycode);
-void IN_EnableJoystick(qboolean enable);
 void IN_SetMouse(qboolean relative, qboolean hidecursor);
 void IN_Init();
 void IN_Shutdown();

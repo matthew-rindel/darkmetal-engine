@@ -2,8 +2,22 @@
 #include "quakedef.h"
 #include "input.h"
 
-
 extern in_joystate_t in_joystate;
+
+typedef struct sdl_joystate_t
+{
+	in_joystate_t state;
+	SDL_JoystickID instance_id;
+	qboolean is_active;
+} sdl_joystate_t;
+
+sdl_joystate_t* FindFreeState();
+sdl_joystate_t* FindBoundState(SDL_JoystickID);
+void ClearBoundState(SDL_JoystickID);
+sdl_joystate_t* FindActiveState();
+void ActivateBoundDevice(SDL_JoystickID id);
+
+static sdl_joystate_t pending_joystate[16];
 
 extern cvar_t joy_index;
 extern cvar_t joy_enable;
@@ -12,8 +26,6 @@ extern cvar_t joy_active;
 extern cvar_t in_mouse;
 extern float in_windowmouse_x, in_windowmouse_y;
 extern float in_mouse_x, in_mouse_y;
-
-static SDL_Joystick* in_sdljoystick = NULL;
 
 /////////////////////////
 // Input handling
@@ -62,7 +74,6 @@ static int MapKey(unsigned int sdlkey)
 	switch (sdlkey)
 	{
 	default: return 0;
-		//	case SDLK_UNKNOWN:            return K_UNKNOWN;
 	case SDLK_RETURN:             return K_ENTER;
 	case SDLK_ESCAPE:             return K_ESCAPE;
 	case SDLK_BACKSPACE:          return K_BACKSPACE;
@@ -166,129 +177,14 @@ static int MapKey(unsigned int sdlkey)
 	case SDLK_KP_PLUS:            return K_KP_PLUS;
 	case SDLK_KP_ENTER:           return K_KP_ENTER;
 	case SDLK_KP_PERIOD:          return K_KP_PERIOD;
-		//	case SDLK_APPLICATION:        return K_APPLICATION;
-		//	case SDLK_POWER:              return K_POWER;
 	case SDLK_KP_EQUALS:          return K_KP_EQUALS;
-		//	case SDLK_F13:                return K_F13;
-		//	case SDLK_F14:                return K_F14;
-		//	case SDLK_F15:                return K_F15;
-		//	case SDLK_F16:                return K_F16;
-		//	case SDLK_F17:                return K_F17;
-		//	case SDLK_F18:                return K_F18;
-		//	case SDLK_F19:                return K_F19;
-		//	case SDLK_F20:                return K_F20;
-		//	case SDLK_F21:                return K_F21;
-		//	case SDLK_F22:                return K_F22;
-		//	case SDLK_F23:                return K_F23;
-		//	case SDLK_F24:                return K_F24;
-		//	case SDLK_EXECUTE:            return K_EXECUTE;
-		//	case SDLK_HELP:               return K_HELP;
-		//	case SDLK_MENU:               return K_MENU;
-		//	case SDLK_SELECT:             return K_SELECT;
-		//	case SDLK_STOP:               return K_STOP;
-		//	case SDLK_AGAIN:              return K_AGAIN;
-		//	case SDLK_UNDO:               return K_UNDO;
-		//	case SDLK_CUT:                return K_CUT;
-		//	case SDLK_COPY:               return K_COPY;
-		//	case SDLK_PASTE:              return K_PASTE;
-		//	case SDLK_FIND:               return K_FIND;
-		//	case SDLK_MUTE:               return K_MUTE;
-		//	case SDLK_VOLUMEUP:           return K_VOLUMEUP;
-		//	case SDLK_VOLUMEDOWN:         return K_VOLUMEDOWN;
-		//	case SDLK_KP_COMMA:           return K_KP_COMMA;
-		//	case SDLK_KP_EQUALSAS400:     return K_KP_EQUALSAS400;
-		//	case SDLK_ALTERASE:           return K_ALTERASE;
-		//	case SDLK_SYSREQ:             return K_SYSREQ;
-		//	case SDLK_CANCEL:             return K_CANCEL;
-		//	case SDLK_CLEAR:              return K_CLEAR;
-		//	case SDLK_PRIOR:              return K_PRIOR;
-		//	case SDLK_RETURN2:            return K_RETURN2;
-		//	case SDLK_SEPARATOR:          return K_SEPARATOR;
-		//	case SDLK_OUT:                return K_OUT;
-		//	case SDLK_OPER:               return K_OPER;
-		//	case SDLK_CLEARAGAIN:         return K_CLEARAGAIN;
-		//	case SDLK_CRSEL:              return K_CRSEL;
-		//	case SDLK_EXSEL:              return K_EXSEL;
-		//	case SDLK_KP_00:              return K_KP_00;
-		//	case SDLK_KP_000:             return K_KP_000;
-		//	case SDLK_THOUSANDSSEPARATOR: return K_THOUSANDSSEPARATOR;
-		//	case SDLK_DECIMALSEPARATOR:   return K_DECIMALSEPARATOR;
-		//	case SDLK_CURRENCYUNIT:       return K_CURRENCYUNIT;
-		//	case SDLK_CURRENCYSUBUNIT:    return K_CURRENCYSUBUNIT;
-		//	case SDLK_KP_LEFTPAREN:       return K_KP_LEFTPAREN;
-		//	case SDLK_KP_RIGHTPAREN:      return K_KP_RIGHTPAREN;
-		//	case SDLK_KP_LEFTBRACE:       return K_KP_LEFTBRACE;
-		//	case SDLK_KP_RIGHTBRACE:      return K_KP_RIGHTBRACE;
-		//	case SDLK_KP_TAB:             return K_KP_TAB;
-		//	case SDLK_KP_BACKSPACE:       return K_KP_BACKSPACE;
-		//	case SDLK_KP_A:               return K_KP_A;
-		//	case SDLK_KP_B:               return K_KP_B;
-		//	case SDLK_KP_C:               return K_KP_C;
-		//	case SDLK_KP_D:               return K_KP_D;
-		//	case SDLK_KP_E:               return K_KP_E;
-		//	case SDLK_KP_F:               return K_KP_F;
-		//	case SDLK_KP_XOR:             return K_KP_XOR;
-		//	case SDLK_KP_POWER:           return K_KP_POWER;
-		//	case SDLK_KP_PERCENT:         return K_KP_PERCENT;
-		//	case SDLK_KP_LESS:            return K_KP_LESS;
-		//	case SDLK_KP_GREATER:         return K_KP_GREATER;
-		//	case SDLK_KP_AMPERSAND:       return K_KP_AMPERSAND;
-		//	case SDLK_KP_DBLAMPERSAND:    return K_KP_DBLAMPERSAND;
-		//	case SDLK_KP_VERTICALBAR:     return K_KP_VERTICALBAR;
-		//	case SDLK_KP_DBLVERTICALBAR:  return K_KP_DBLVERTICALBAR;
-		//	case SDLK_KP_COLON:           return K_KP_COLON;
-		//	case SDLK_KP_HASH:            return K_KP_HASH;
-		//	case SDLK_KP_SPACE:           return K_KP_SPACE;
-		//	case SDLK_KP_AT:              return K_KP_AT;
-		//	case SDLK_KP_EXCLAM:          return K_KP_EXCLAM;
-		//	case SDLK_KP_MEMSTORE:        return K_KP_MEMSTORE;
-		//	case SDLK_KP_MEMRECALL:       return K_KP_MEMRECALL;
-		//	case SDLK_KP_MEMCLEAR:        return K_KP_MEMCLEAR;
-		//	case SDLK_KP_MEMADD:          return K_KP_MEMADD;
-		//	case SDLK_KP_MEMSUBTRACT:     return K_KP_MEMSUBTRACT;
-		//	case SDLK_KP_MEMMULTIPLY:     return K_KP_MEMMULTIPLY;
-		//	case SDLK_KP_MEMDIVIDE:       return K_KP_MEMDIVIDE;
-		//	case SDLK_KP_PLUSMINUS:       return K_KP_PLUSMINUS;
-		//	case SDLK_KP_CLEAR:           return K_KP_CLEAR;
-		//	case SDLK_KP_CLEARENTRY:      return K_KP_CLEARENTRY;
-		//	case SDLK_KP_BINARY:          return K_KP_BINARY;
-		//	case SDLK_KP_OCTAL:           return K_KP_OCTAL;
-		//	case SDLK_KP_DECIMAL:         return K_KP_DECIMAL;
-		//	case SDLK_KP_HEXADECIMAL:     return K_KP_HEXADECIMAL;
 	case SDLK_LCTRL:              return K_CTRL;
 	case SDLK_LSHIFT:             return K_SHIFT;
 	case SDLK_LALT:               return K_ALT;
-		//	case SDLK_LGUI:               return K_LGUI;
 	case SDLK_RCTRL:              return K_CTRL;
 	case SDLK_RSHIFT:             return K_SHIFT;
 	case SDLK_RALT:               return K_ALT;
-		//	case SDLK_RGUI:               return K_RGUI;
-		//	case SDLK_MODE:               return K_MODE;
-		//	case SDLK_AUDIONEXT:          return K_AUDIONEXT;
-		//	case SDLK_AUDIOPREV:          return K_AUDIOPREV;
-		//	case SDLK_AUDIOSTOP:          return K_AUDIOSTOP;
-		//	case SDLK_AUDIOPLAY:          return K_AUDIOPLAY;
-		//	case SDLK_AUDIOMUTE:          return K_AUDIOMUTE;
-		//	case SDLK_MEDIASELECT:        return K_MEDIASELECT;
-		//	case SDLK_WWW:                return K_WWW;
-		//	case SDLK_MAIL:               return K_MAIL;
-		//	case SDLK_CALCULATOR:         return K_CALCULATOR;
-		//	case SDLK_COMPUTER:           return K_COMPUTER;
-		//	case SDLK_AC_SEARCH:          return K_AC_SEARCH; // Android button
-		//	case SDLK_AC_HOME:            return K_AC_HOME; // Android button
 	case SDLK_AC_BACK:            return K_ESCAPE; // Android button
-		//	case SDLK_AC_FORWARD:         return K_AC_FORWARD; // Android button
-		//	case SDLK_AC_STOP:            return K_AC_STOP; // Android button
-		//	case SDLK_AC_REFRESH:         return K_AC_REFRESH; // Android button
-		//	case SDLK_AC_BOOKMARKS:       return K_AC_BOOKMARKS; // Android button
-		//	case SDLK_BRIGHTNESSDOWN:     return K_BRIGHTNESSDOWN;
-		//	case SDLK_BRIGHTNESSUP:       return K_BRIGHTNESSUP;
-		//	case SDLK_DISPLAYSWITCH:      return K_DISPLAYSWITCH;
-		//	case SDLK_KBDILLUMTOGGLE:     return K_KBDILLUMTOGGLE;
-		//	case SDLK_KBDILLUMDOWN:       return K_KBDILLUMDOWN;
-		//	case SDLK_KBDILLUMUP:         return K_KBDILLUMUP;
-		//	case SDLK_EJECT:              return K_EJECT;
-		//	case SDLK_SLEEP:              return K_SLEEP;
 	}
 }
 
@@ -304,32 +200,10 @@ void IN_SetMouse(qboolean relative, qboolean hidecursor)
 	VID_ShowCursor(hidecursor);
 }
 
-void IN_BuildJoyState(in_joystate_t* joystate)
-{
-	IN_Shared_BuildJoyState_Begin(joystate);
-
-	if (in_sdljoystick)
-	{
-		SDL_Joystick* joy = in_sdljoystick;
-		int j;
-		int numaxes;
-		int numbuttons;
-		numaxes = SDL_JoystickNumAxes(joy);
-		for (j = 0; j < numaxes; j++)
-			joystate->axis[j] = SDL_JoystickGetAxis(joy, j) * (1.0f / 32767.0f);
-		numbuttons = SDL_JoystickNumButtons(joy);
-		for (j = 0; j < numbuttons; j++)
-			joystate->button[j] = SDL_JoystickGetButton(joy, j);
-	}
-
-	IN_Shared_BuildJoyState_Finish(joystate);
-}
-
 void IN_Move(void)
 {
 	int x, y;
-	in_joystate_t joystate;
-
+	
 	if (SDL_GetRelativeMouseMode() == SDL_TRUE)
 	{
 		SDL_GetRelativeMouseState(&x, &y);
@@ -340,60 +214,50 @@ void IN_Move(void)
 	SDL_GetMouseState(&x, &y);
 	in_windowmouse_x = x;
 	in_windowmouse_y = y;
-	IN_BuildJoyState(&joystate);
-	IN_ApplyJoyState(&joystate);
-}
 
-static int in_sdljoystickindex = -1;
-void IN_EnableJoystick(qboolean enable)
-{
-	int index = joy_enable.integer > 0 ? joy_index.integer : -1;
-	int numsdljoysticks;
-	qboolean success = false;
-	int sharedcount = 0;
-	int sdlindex = -1;
-	sharedcount = IN_Shared_SetJoystick(index);
-	if (index >= 0 && index < sharedcount)
-		success = true;
-	sdlindex = index - sharedcount;
-
-	numsdljoysticks = SDL_NumJoysticks();
-	if (sdlindex < 0 || sdlindex >= numsdljoysticks)
-		sdlindex = -1;
-
-	// update cvar containing count of XInput joysticks + SDL joysticks
-	if (joy_detected.integer != sharedcount + numsdljoysticks)
-		Cvar_SetValueQuick(&joy_detected, sharedcount + numsdljoysticks);
-
-	if (in_sdljoystickindex != sdlindex)
+	if (!joy_enable.integer)
 	{
-		in_sdljoystickindex = sdlindex;
-		// close SDL joystick if active
-		if (in_sdljoystick)
-			SDL_JoystickClose(in_sdljoystick);
-		in_sdljoystick = NULL;
-		if (sdlindex >= 0)
-		{
-			in_sdljoystick = SDL_JoystickOpen(sdlindex);
-			if (in_sdljoystick)
-			{
-				const char* joystickname = SDL_JoystickName(in_sdljoystick);
-				Con_Printf("Joystick %i opened (SDL_Joystick %i is \"%s\" with %i axes, %i buttons, %i balls)\n", index, sdlindex, joystickname, (int)SDL_JoystickNumAxes(in_sdljoystick), (int)SDL_JoystickNumButtons(in_sdljoystick), (int)SDL_JoystickNumBalls(in_sdljoystick));
-			}
-			else
-			{
-				Con_Printf("Joystick %i failed (SDL_JoystickOpen(%i) returned: %s)\n", index, sdlindex, SDL_GetError());
-				sdlindex = -1;
-			}
-		}
+		in_joystate_t temp = { 0 };
+		IN_ApplyJoyState(&temp);
+		return;
 	}
 
-	if (sdlindex >= 0)
-		success = true;
+	sdl_joystate_t* active = FindActiveState();
 
-	if (joy_active.integer != (success ? 1 : 0))
-		Cvar_SetValueQuick(&joy_active, success ? 1 : 0);
+	if (active)
+	{
+		IN_ApplyJoyState(&active->state);
+	}
 }
+
+int ControllerButtonMapping[] = {
+	SDL_CONTROLLER_BUTTON_DPAD_UP,
+	SDL_CONTROLLER_BUTTON_DPAD_DOWN,
+	SDL_CONTROLLER_BUTTON_DPAD_LEFT,
+	SDL_CONTROLLER_BUTTON_DPAD_RIGHT,
+	SDL_CONTROLLER_BUTTON_START,
+	SDL_CONTROLLER_BUTTON_BACK,
+	SDL_CONTROLLER_BUTTON_LEFTSTICK,
+	SDL_CONTROLLER_BUTTON_RIGHTSTICK,
+	SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
+	SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,
+	SDL_CONTROLLER_BUTTON_A,
+	SDL_CONTROLLER_BUTTON_B,
+	SDL_CONTROLLER_BUTTON_X,
+	SDL_CONTROLLER_BUTTON_Y
+};
+
+int ControllerAxisMapping[] = {
+	SDL_CONTROLLER_AXIS_LEFTX,
+	SDL_CONTROLLER_AXIS_LEFTY,
+	SDL_CONTROLLER_AXIS_RIGHTX,
+	SDL_CONTROLLER_AXIS_RIGHTY,
+	SDL_CONTROLLER_AXIS_TRIGGERLEFT,
+	SDL_CONTROLLER_AXIS_TRIGGERRIGHT,
+};
+
+int GetButtonIndexForValue(int);
+int GetAxisIndexForValue(int);
 
 void Sys_SendKeyEvents(void)
 {
@@ -403,7 +267,8 @@ void Sys_SendKeyEvents(void)
 	int unicode;
 	SDL_Event event;
 
-	IN_EnableJoystick(true);
+	Cvar_SetValueQuick(&joy_detected, SDL_NumJoysticks());
+	Cvar_SetValueQuick(&joy_active, joy_enable.integer && SDL_NumJoysticks() > 0 ? 1 : 0);
 
 	while (SDL_PollEvent(&event))
 		switch (event.type) {
@@ -413,8 +278,7 @@ void Sys_SendKeyEvents(void)
 		case SDL_KEYDOWN:
 		case SDL_KEYUP:
 			keycode = MapKey(event.key.keysym.sym);
-			if (!IN_JoyBlockEmulatedKeys(keycode))
-				Key_Event(keycode, 0, (event.key.state == SDL_PRESSED));
+			Key_Event(keycode, 0, (event.key.state == SDL_PRESSED));
 			break;
 		case SDL_MOUSEBUTTONDOWN:
 		case SDL_MOUSEBUTTONUP:
@@ -435,17 +299,7 @@ void Sys_SendKeyEvents(void)
 				Key_Event(K_MWHEELDOWN, 0, false);
 			}
 			break;
-		case SDL_JOYBUTTONDOWN:
-		case SDL_JOYBUTTONUP:
-		case SDL_JOYAXISMOTION:
-		case SDL_JOYBALLMOTION:
-		case SDL_JOYHATMOTION:
-			break;
-		case SDL_TEXTEDITING:
-			// FIXME!  this is where composition gets supported
-			break;
-		case SDL_TEXTINPUT:
-			// we have some characters to parse
+		case SDL_TEXTINPUT:	// we have some characters to parse
 		{
 			unicode = 0;
 			for (i = 0; event.text.text[i];)
@@ -468,10 +322,229 @@ void Sys_SendKeyEvents(void)
 				Key_Event(K_TEXT, unicode, true);
 				Key_Event(K_TEXT, unicode, false);
 			}
-		}
-		break;
-		case SDL_MOUSEMOTION:
 			break;
+		}
+		case SDL_CONTROLLERDEVICEADDED:
+		{
+			sdl_joystate_t* state = FindFreeState();
+			if (!state)
+			{
+				break;
+			}
+
+			if (!SDL_GameControllerOpen(event.cdevice.which))
+			{
+				break;
+			}
+			state->instance_id = SDL_JoystickGetDeviceInstanceID(event.cdevice.which);
+			memset(&state->state, 0, sizeof(state->state));
+			state->state.isController = true;
+			break;
+		}
+		case SDL_CONTROLLERDEVICEREMOVED:
+		{
+			sdl_joystate_t* state = FindBoundState(event.cdevice.which);
+			
+			if (!state || !state->state.isController)
+			{
+				break;
+			}
+			
+			if (state->is_active)
+			{
+				in_joystate_t temp = { 0 };
+				temp.isController = true;
+				IN_ApplyJoyState(&temp);
+			}
+
+			ClearBoundState(event.cdevice.which);
+			SDL_GameController* pad = SDL_GameControllerFromInstanceID(event.cdevice.which);
+			if (pad)
+			{
+				SDL_GameControllerClose(pad);
+			}
+
+			break;
+		}
+		case SDL_CONTROLLERBUTTONDOWN:
+		{
+			sdl_joystate_t* state = FindBoundState(event.cbutton.which);
+			int index = GetButtonIndexForValue(event.cbutton.button);
+
+			if (index >= 0 && state)
+			{
+				state->state.button[index] = 1;
+				ActivateBoundDevice(event.cbutton.which);
+			}
+
+			break;
+		}
+		case SDL_CONTROLLERBUTTONUP:
+		{
+			sdl_joystate_t* state = FindBoundState(event.cbutton.which);
+			int index = GetButtonIndexForValue(event.cbutton.button);
+
+			if (index >= 0 && state)
+			{
+				state->state.button[index] = 0;
+			}
+			break;
+		}
+		case SDL_CONTROLLERAXISMOTION:
+		{
+			sdl_joystate_t* state = FindBoundState(event.caxis.which);
+			int index = GetAxisIndexForValue(event.caxis.axis);
+			if (index >= 0 && state)
+			{
+				state->state.axis[index] = event.caxis.value * (1.0f / 32767.0f);
+
+				if (event.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY || event.caxis.axis == SDL_CONTROLLER_AXIS_RIGHTY)
+				{
+					state->state.axis[index] *= -1.0;
+				}
+
+				// special case for axes only if there was never an
+				// active item
+				if ((event.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY ||
+					event.caxis.axis == SDL_CONTROLLER_AXIS_RIGHTY) &&
+					(state->state.axis[index] >= 0.75 || state->state.axis[index] <= -0.75) &&
+					!FindActiveState())
+				{
+					ActivateBoundDevice(event.caxis.which);
+				}
+				else if ((event.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT || 
+					event.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT) &&
+					state->state.axis[index] >= 0.5)
+				{
+					ActivateBoundDevice(event.caxis.which);
+				}
+			}
+			break;
+		}
+		case SDL_JOYDEVICEADDED:
+		{
+			if (SDL_IsGameController(event.jdevice.which))
+			{
+				break;
+			}
+			sdl_joystate_t* state = FindFreeState();
+			if (!state)
+			{
+				break;
+			}
+
+			if (!SDL_JoystickOpen(event.jdevice.which))
+			{
+				break;
+			}
+
+			state->instance_id = SDL_JoystickGetDeviceInstanceID(event.jdevice.which);
+			memset(&state->state, 0, sizeof(state->state));
+			state->state.isController = false;
+			break;
+		}
+		case SDL_JOYDEVICEREMOVED:
+		{
+			sdl_joystate_t* state = FindBoundState(event.jdevice.which);
+			if (!state || state->state.isController)
+			{
+				break;
+			}
+
+			if (state && state->is_active)
+			{
+				in_joystate_t temp = { 0 };
+				IN_ApplyJoyState(&temp);
+			}
+
+			ClearBoundState(event.jdevice.which);
+			SDL_Joystick* joy = SDL_JoystickFromInstanceID(event.jdevice.which);
+			if (joy)
+			{
+				SDL_JoystickClose(joy);
+			}
+
+			break;
+		}
+		case SDL_JOYBUTTONDOWN:
+		{
+			sdl_joystate_t* state = FindBoundState(event.jbutton.which);
+			if (!state || state->state.isController)
+			{
+				break;
+			}
+
+			int index = event.jbutton.button;
+			
+			if (index >= MAXJOYBUTTON - 4)
+			{
+				break;
+			}
+			
+			state->state.button[index] = 1;
+			ActivateBoundDevice(event.jbutton.which);
+			break;
+		}
+		case SDL_JOYBUTTONUP:
+		{
+			sdl_joystate_t* state = FindBoundState(event.jbutton.which);
+			if (!state || state->state.isController)
+			{
+				break;
+			}
+			int index = event.jbutton.button;
+			
+			if (index >= MAXJOYBUTTON - 4)
+			{
+				break;
+			}
+			
+			state->state.button[index] = 0;
+			break;
+		}
+		case SDL_JOYAXISMOTION:
+		{
+			sdl_joystate_t* state = FindBoundState(event.jaxis.which);
+			if (!state || state->state.isController)
+			{
+				break;
+			}
+
+			int index = event.jaxis.axis;
+			
+			if (index >= MAXJOYAXIS)
+			{
+				break;
+			}
+
+			state->state.axis[index] = event.jaxis.value * (1.0f / 32767.0f);
+			break;
+		}
+		case SDL_JOYHATMOTION:
+		{
+			sdl_joystate_t* state = FindBoundState(event.jhat.which);
+			if (!state || state->state.isController)
+			{
+				break;
+			}
+
+			if (event.jhat.hat != 0)
+			{
+				break;
+			}
+
+			state->state.button[32] = (event.jhat.value & SDL_HAT_UP) != 0;
+			state->state.button[33] = (event.jhat.value & SDL_HAT_DOWN) != 0;
+			state->state.button[34] = (event.jhat.value & SDL_HAT_RIGHT) != 0;
+			state->state.button[35] = (event.jhat.value & SDL_HAT_LEFT) != 0;
+			
+			if (event.jhat.value != SDL_HAT_CENTERED)
+			{
+				ActivateBoundDevice(event.jhat.which);
+			}
+
+			break;
+		}
 		default:
 			break;
 		}
@@ -483,8 +556,14 @@ void IN_Shared_Init();
 void IN_Init()
 {
 	IN_Shared_Init();
+	for (int i = 0; i < sizeof(pending_joystate) / sizeof(pending_joystate[0]); ++i)
+	{
+		pending_joystate[i].is_active = false;
+		pending_joystate[i].instance_id = -1;
+	}
+
 	qboolean in_sdl_initjoysticksystem = false;
-	in_sdl_initjoysticksystem = SDL_InitSubSystem(SDL_INIT_JOYSTICK) >= 0;
+	in_sdl_initjoysticksystem = SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER) >= 0;
 	if (!in_sdl_initjoysticksystem)
 		Con_Printf("Failed to init SDL joystick subsystem: %s\n", SDL_GetError());
 
@@ -492,7 +571,82 @@ void IN_Init()
 
 void IN_Shutdown()
 {
-	IN_EnableJoystick(false);
 	IN_SetMouse(false, false);
-	SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
+	SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER);
+}
+
+
+int GetButtonIndexForValue(int value)
+{
+	for (int i = 0; i < sizeof(ControllerButtonMapping) / sizeof(ControllerButtonMapping[0]); ++i)
+	{
+		if (ControllerButtonMapping[i] == value)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+int GetAxisIndexForValue(int value)
+{
+	for (int i = 0; i < sizeof(ControllerAxisMapping) / sizeof(ControllerAxisMapping[0]); ++i)
+	{
+		if (ControllerAxisMapping[i] == value)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+sdl_joystate_t* FindFreeState()
+{
+	return FindBoundState(-1);
+}
+
+sdl_joystate_t* FindBoundState(SDL_JoystickID id)
+{
+	for (int i = 0; i < sizeof(pending_joystate) / sizeof(pending_joystate[0]); ++i)
+	{
+		if (pending_joystate[i].instance_id == id)
+		{
+			return &pending_joystate[i];
+		}
+	}
+	return NULL;
+}
+
+void ClearBoundState(SDL_JoystickID id)
+{
+	sdl_joystate_t* state = FindBoundState(id);
+
+	if (!state)
+	{
+		return;
+	}
+
+	memset(state, 0, sizeof(*state));
+	state->instance_id = -1;
+}
+
+sdl_joystate_t* FindActiveState()
+{
+	for (int i = 0; i < sizeof(pending_joystate) / sizeof(pending_joystate[0]); ++i)
+	{
+		if (pending_joystate[i].is_active && pending_joystate[i].instance_id != -1)
+		{
+			return &pending_joystate[i];
+		}
+	}
+
+	return NULL;
+}
+
+void ActivateBoundDevice(SDL_JoystickID id)
+{
+	for (int i = 0; i < sizeof(pending_joystate) / sizeof(pending_joystate[0]); ++i)
+	{
+		pending_joystate[i].is_active = pending_joystate[i].instance_id == id;
+	}
 }
