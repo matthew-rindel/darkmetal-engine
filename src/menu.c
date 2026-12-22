@@ -4909,9 +4909,11 @@ void M_Draw (void)
 	S_ExtraUpdate ();
 }
 
+int RemapControllerNavigationKey(int key);
 
 void M_KeyEvent (int key, int ascii, qboolean downevent)
 {
+	key = RemapControllerNavigationKey(key);
 	if (!downevent)
 		return;
 	switch (m_state)
@@ -5282,7 +5284,7 @@ static qboolean MVM_load_edict(prvm_prog_t *prog, prvm_edict_t *ent)
 static void MP_KeyEvent (int key, int ascii, qboolean downevent)
 {
 	prvm_prog_t *prog = MVM_prog;
-
+	key = RemapControllerNavigationKey(key);
 	// pass key
 	prog->globals.fp[OFS_PARM0] = (prvm_vec_t) key;
 	prog->globals.fp[OFS_PARM1] = (prvm_vec_t) ascii;
@@ -5609,4 +5611,37 @@ void MR_Init(void)
 		MR_SetRouting (TRUE);
 	else
 		MR_SetRouting (FALSE);
+}
+
+int RemapControllerNavigationKey(int key)
+{
+	// instead of handling it at the input
+	// layer, we handle it here, because
+	// it is clearer and more explicit
+	if (key == K_X360_DPAD_UP || key == K_X360_LEFT_THUMB_UP || key == K_JOY_UP)
+	{
+		key = K_UPARROW;
+	}
+	else if (key == K_X360_DPAD_DOWN || key == K_X360_LEFT_THUMB_DOWN || key == K_JOY_DOWN)
+	{
+		key = K_DOWNARROW;
+	}
+	else if (key == K_X360_DPAD_LEFT || key == K_X360_LEFT_THUMB_LEFT || key == K_JOY_LEFT)
+	{
+		key = K_LEFTARROW;
+	}
+	else if (key == K_X360_DPAD_RIGHT || key == K_X360_LEFT_THUMB_RIGHT || key == K_JOY_RIGHT)
+	{
+		key = K_RIGHTARROW;
+	}
+	else if (key == K_X360_A || key == K_JOY1)
+	{
+		key = K_ENTER;
+	}
+	else if (key == K_X360_B || key == K_JOY2)
+	{
+		key = K_ESCAPE;
+	}
+
+	return key;
 }
