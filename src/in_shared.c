@@ -27,21 +27,21 @@ cvar_t joy_sensitivityside = { 0, "joy_sensitivityside", "1", "movement multipli
 cvar_t joy_sensitivityup = { 0, "joy_sensitivityup", "1", "movement multiplier" };
 cvar_t joy_sensitivitypitch = { 0, "joy_sensitivitypitch", "1", "movement multiplier" };
 cvar_t joy_sensitivityyaw = { 0, "joy_sensitivityyaw", "-1", "movement multiplier" };
-cvar_t joy_x360_axisforward = { 0, "joy_x360_axisforward", "1", "which joystick axis to query for forward/backward movement" };
-cvar_t joy_x360_axisside = { 0, "joy_x360_axisside", "0", "which joystick axis to query for right/left movement" };
-cvar_t joy_x360_axisup = { 0, "joy_x360_axisup", "-1", "which joystick axis to query for up/down movement" };
-cvar_t joy_x360_axispitch = { 0, "joy_x360_axispitch", "3", "which joystick axis to query for looking up/down" };
-cvar_t joy_x360_axisyaw = { 0, "joy_x360_axisyaw", "2", "which joystick axis to query for looking right/left" };
-cvar_t joy_x360_deadzoneforward = { 0, "joy_x360_deadzoneforward", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
-cvar_t joy_x360_deadzoneside = { 0, "joy_x360_deadzoneside", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
-cvar_t joy_x360_deadzoneup = { 0, "joy_x360_deadzoneup", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
-cvar_t joy_x360_deadzonepitch = { 0, "joy_x360_deadzonepitch", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
-cvar_t joy_x360_deadzoneyaw = { 0, "joy_x360_deadzoneyaw", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
-cvar_t joy_x360_sensitivityforward = { 0, "joy_x360_sensitivityforward", "1", "movement multiplier" };
-cvar_t joy_x360_sensitivityside = { 0, "joy_x360_sensitivityside", "1", "movement multiplier" };
-cvar_t joy_x360_sensitivityup = { 0, "joy_x360_sensitivityup", "1", "movement multiplier" };
-cvar_t joy_x360_sensitivitypitch = { 0, "joy_x360_sensitivitypitch", "-1", "movement multiplier" };
-cvar_t joy_x360_sensitivityyaw = { 0, "joy_x360_sensitivityyaw", "-1", "movement multiplier" };
+cvar_t controller_axisforward = { 0, "controller_axisforward", "1", "which joystick axis to query for forward/backward movement" };
+cvar_t controller_axisside = { 0, "controller_axisside", "0", "which joystick axis to query for right/left movement" };
+cvar_t controller_axisup = { 0, "controller_axisup", "-1", "which joystick axis to query for up/down movement" };
+cvar_t controller_axispitch = { 0, "controller_axispitch", "3", "which joystick axis to query for looking up/down" };
+cvar_t controller_axisyaw = { 0, "controller_axisyaw", "2", "which joystick axis to query for looking right/left" };
+cvar_t controller_deadzoneforward = { 0, "controller_deadzoneforward", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
+cvar_t controller_deadzoneside = { 0, "controller_deadzoneside", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
+cvar_t controller_deadzoneup = { 0, "controller_deadzoneup", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
+cvar_t controller_deadzonepitch = { 0, "controller_deadzonepitch", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
+cvar_t controller_deadzoneyaw = { 0, "controller_deadzoneyaw", "0.266", "deadzone tolerance, suggested values are in the range 0 to 0.01" };
+cvar_t controller_sensitivityforward = { 0, "controller_sensitivityforward", "1", "movement multiplier" };
+cvar_t controller_sensitivityside = { 0, "controller_sensitivityside", "1", "movement multiplier" };
+cvar_t controller_sensitivityup = { 0, "controller_sensitivityup", "1", "movement multiplier" };
+cvar_t controller_sensitivitypitch = { 0, "controller_sensitivitypitch", "-1", "movement multiplier" };
+cvar_t controller_sensitivityyaw = { 0, "controller_sensitivityyaw", "-1", "movement multiplier" };
 
 cvar_t in_mouse = { CVAR_SAVE, "in_mouse", "1", "whether to use the mouse in windowed mode (fullscreen always does)" };
 
@@ -67,21 +67,21 @@ void IN_Shared_Init()
 	Cvar_RegisterVariable(&joy_sensitivityup);
 	Cvar_RegisterVariable(&joy_sensitivitypitch);
 	Cvar_RegisterVariable(&joy_sensitivityyaw);
-	Cvar_RegisterVariable(&joy_x360_axisforward);
-	Cvar_RegisterVariable(&joy_x360_axisside);
-	Cvar_RegisterVariable(&joy_x360_axisup);
-	Cvar_RegisterVariable(&joy_x360_axispitch);
-	Cvar_RegisterVariable(&joy_x360_axisyaw);
-	Cvar_RegisterVariable(&joy_x360_deadzoneforward);
-	Cvar_RegisterVariable(&joy_x360_deadzoneside);
-	Cvar_RegisterVariable(&joy_x360_deadzoneup);
-	Cvar_RegisterVariable(&joy_x360_deadzonepitch);
-	Cvar_RegisterVariable(&joy_x360_deadzoneyaw);
-	Cvar_RegisterVariable(&joy_x360_sensitivityforward);
-	Cvar_RegisterVariable(&joy_x360_sensitivityside);
-	Cvar_RegisterVariable(&joy_x360_sensitivityup);
-	Cvar_RegisterVariable(&joy_x360_sensitivitypitch);
-	Cvar_RegisterVariable(&joy_x360_sensitivityyaw);
+	Cvar_RegisterVariable(&controller_axisforward);
+	Cvar_RegisterVariable(&controller_axisside);
+	Cvar_RegisterVariable(&controller_axisup);
+	Cvar_RegisterVariable(&controller_axispitch);
+	Cvar_RegisterVariable(&controller_axisyaw);
+	Cvar_RegisterVariable(&controller_deadzoneforward);
+	Cvar_RegisterVariable(&controller_deadzoneside);
+	Cvar_RegisterVariable(&controller_deadzoneup);
+	Cvar_RegisterVariable(&controller_deadzonepitch);
+	Cvar_RegisterVariable(&controller_deadzoneyaw);
+	Cvar_RegisterVariable(&controller_sensitivityforward);
+	Cvar_RegisterVariable(&controller_sensitivityside);
+	Cvar_RegisterVariable(&controller_sensitivityup);
+	Cvar_RegisterVariable(&controller_sensitivitypitch);
+	Cvar_RegisterVariable(&controller_sensitivityyaw);
 
 	Cvar_RegisterVariable(&in_mouse);
 }
@@ -169,30 +169,30 @@ static int joybuttonkey[MAXJOYBUTTON] =
 
 static int joybuttonkey360[] =
 {
-	K_X360_DPAD_UP,
-	K_X360_DPAD_DOWN,
-	K_X360_DPAD_LEFT,
-	K_X360_DPAD_RIGHT,
-	K_X360_START,
-	K_X360_BACK,
-	K_X360_LEFT_THUMB,
-	K_X360_RIGHT_THUMB,
-	K_X360_LEFT_SHOULDER,
-	K_X360_RIGHT_SHOULDER,
-	K_X360_A,
-	K_X360_B,
-	K_X360_X,
-	K_X360_Y,
-	K_X360_LEFT_TRIGGER,
-	K_X360_RIGHT_TRIGGER,
-	K_X360_LEFT_THUMB_DOWN,
-	K_X360_LEFT_THUMB_UP,
-	K_X360_LEFT_THUMB_LEFT,
-	K_X360_LEFT_THUMB_RIGHT,
-	K_X360_RIGHT_THUMB_DOWN,
-	K_X360_RIGHT_THUMB_UP,
-	K_X360_RIGHT_THUMB_LEFT,
-	K_X360_RIGHT_THUMB_RIGHT,
+	K_CONTROLLER_DPAD_UP,
+	K_CONTROLLER_DPAD_DOWN,
+	K_CONTROLLER_DPAD_LEFT,
+	K_CONTROLLER_DPAD_RIGHT,
+	K_CONTROLLER_START,
+	K_CONTROLLER_BACK,
+	K_CONTROLLER_LEFT_THUMB,
+	K_CONTROLLER_RIGHT_THUMB,
+	K_CONTROLLER_LEFT_SHOULDER,
+	K_CONTROLLER_RIGHT_SHOULDER,
+	K_CONTROLLER_A,
+	K_CONTROLLER_B,
+	K_CONTROLLER_X,
+	K_CONTROLLER_Y,
+	K_CONTROLLER_LEFT_TRIGGER,
+	K_CONTROLLER_RIGHT_TRIGGER,
+	K_CONTROLLER_LEFT_THUMB_DOWN,
+	K_CONTROLLER_LEFT_THUMB_UP,
+	K_CONTROLLER_LEFT_THUMB_LEFT,
+	K_CONTROLLER_LEFT_THUMB_RIGHT,
+	K_CONTROLLER_RIGHT_THUMB_DOWN,
+	K_CONTROLLER_RIGHT_THUMB_UP,
+	K_CONTROLLER_RIGHT_THUMB_LEFT,
+	K_CONTROLLER_RIGHT_THUMB_RIGHT,
 };
 
 double in_joybuttontimer[MAXJOYBUTTON];
@@ -247,11 +247,11 @@ void IN_ApplyJoyState(in_joystate_t* joystate)
 			IN_KeyEventForButton(in_joystate.button[j] != 0, joystate->button[j] != 0, joybuttonkey360[j], &in_joybuttontimer[j]);
 		}
 
-		cl.cmd.forwardmove += IN_Joystate_GetAxis(joystate, joy_x360_axisforward.integer, joy_x360_sensitivityforward.value, joy_x360_deadzoneforward.value) * cl_forwardspeed.value;
-		cl.cmd.sidemove += IN_Joystate_GetAxis(joystate, joy_x360_axisside.integer, joy_x360_sensitivityside.value, joy_x360_deadzoneside.value) * cl_sidespeed.value;
-		cl.cmd.upmove += IN_Joystate_GetAxis(joystate, joy_x360_axisup.integer, joy_x360_sensitivityup.value, joy_x360_deadzoneup.value) * cl_upspeed.value;
-		cl.viewangles[0] += IN_Joystate_GetAxis(joystate, joy_x360_axispitch.integer, joy_x360_sensitivitypitch.value, joy_x360_deadzonepitch.value) * cl.realframetime * cl_pitchspeed.value;
-		cl.viewangles[1] += IN_Joystate_GetAxis(joystate, joy_x360_axisyaw.integer, joy_x360_sensitivityyaw.value, joy_x360_deadzoneyaw.value) * cl.realframetime * cl_yawspeed.value;
+		cl.cmd.forwardmove += IN_Joystate_GetAxis(joystate, controller_axisforward.integer, controller_sensitivityforward.value, controller_deadzoneforward.value) * cl_forwardspeed.value;
+		cl.cmd.sidemove += IN_Joystate_GetAxis(joystate, controller_axisside.integer, controller_sensitivityside.value, controller_deadzoneside.value) * cl_sidespeed.value;
+		cl.cmd.upmove += IN_Joystate_GetAxis(joystate, controller_axisup.integer, controller_sensitivityup.value, controller_deadzoneup.value) * cl_upspeed.value;
+		cl.viewangles[0] += IN_Joystate_GetAxis(joystate, controller_axispitch.integer, controller_sensitivitypitch.value, controller_deadzonepitch.value) * cl.realframetime * cl_pitchspeed.value;
+		cl.viewangles[1] += IN_Joystate_GetAxis(joystate, controller_axisyaw.integer, controller_sensitivityyaw.value, controller_deadzoneyaw.value) * cl.realframetime * cl_yawspeed.value;
 	}
 	else
 	{

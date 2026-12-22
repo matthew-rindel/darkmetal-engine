@@ -5618,27 +5618,27 @@ int RemapControllerNavigationKey(int key)
 	// instead of handling it at the input
 	// layer, we handle it here, because
 	// it is clearer and more explicit
-	if (key == K_X360_DPAD_UP || key == K_X360_LEFT_THUMB_UP || key == K_JOY_UP)
+	if (key == K_CONTROLLER_DPAD_UP || key == K_CONTROLLER_LEFT_THUMB_UP || key == K_JOY_UP)
 	{
 		key = K_UPARROW;
 	}
-	else if (key == K_X360_DPAD_DOWN || key == K_X360_LEFT_THUMB_DOWN || key == K_JOY_DOWN)
+	else if (key == K_CONTROLLER_DPAD_DOWN || key == K_CONTROLLER_LEFT_THUMB_DOWN || key == K_JOY_DOWN)
 	{
 		key = K_DOWNARROW;
 	}
-	else if (key == K_X360_DPAD_LEFT || key == K_X360_LEFT_THUMB_LEFT || key == K_JOY_LEFT)
+	else if (key == K_CONTROLLER_DPAD_LEFT || key == K_CONTROLLER_LEFT_THUMB_LEFT || key == K_JOY_LEFT)
 	{
 		key = K_LEFTARROW;
 	}
-	else if (key == K_X360_DPAD_RIGHT || key == K_X360_LEFT_THUMB_RIGHT || key == K_JOY_RIGHT)
+	else if (key == K_CONTROLLER_DPAD_RIGHT || key == K_CONTROLLER_LEFT_THUMB_RIGHT || key == K_JOY_RIGHT)
 	{
 		key = K_RIGHTARROW;
 	}
-	else if (key == K_X360_A || key == K_JOY1)
+	else if (key == K_CONTROLLER_A || key == K_JOY1)
 	{
 		key = K_ENTER;
 	}
-	else if (key == K_X360_B || key == K_JOY2)
+	else if (key == K_CONTROLLER_B || key == K_JOY2)
 	{
 		key = K_ESCAPE;
 	}
