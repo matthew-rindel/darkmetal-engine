@@ -157,6 +157,7 @@ add_executable(${PROJECT_NAME} WIN32
         src/palette.c
         src/world.c
         src/portals.c
+        src/cd_shared.c
         src/keys.c 
         src/host.c
         src/prvm_exec.c
