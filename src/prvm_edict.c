@@ -2155,6 +2155,20 @@ void PRVM_Prog_Load(prvm_prog_t *prog, const char * filename, unsigned char * da
 		default:
 			Con_DPrintf("PRVM_LoadProgs: unknown opcode %d at statement %d in %s\n", (int)op, i, prog->name);
 			break;
+		case OP_ADD_I:
+		case OP_MUL_I:
+		case OP_CONV_FI:
+		case OP_DIV_VF:
+		case OP_AND_I:
+		case OP_OR_I:
+		case OP_AND_IF:
+		case OP_AND_FI:
+		case OP_OR_FI:
+		case OP_GSTOREP_F:
+		case OP_GSTOREP_ENT:
+		case OP_GSTOREP_S:
+		case OP_GSTOREP_V:
+		case OP_GLOAD_F:
 		// global global global
 		case OP_ADD_F:
 		case OP_ADD_V:
